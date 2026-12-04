@@ -87,6 +87,24 @@ async function save(page: Page, id: string): Promise<void> {
   await saved;
 }
 
+/**
+ * An attribute of the embed iframe in each card's preview, in card order. The card renders the stored markup
+ * inside a sandboxed iframe's srcdoc, so the attribute is read from that srcdoc document.
+ */
+async function embedAttributes(cardList: Locator, name: string): Promise<(string | null)[]> {
+  return cardList.locator('iframe').evaluateAll(
+    (frames, attribute) =>
+      frames.map(
+        (frame) =>
+          new DOMParser()
+            .parseFromString((frame as HTMLIFrameElement).srcdoc, 'text/html')
+            .querySelector('iframe')
+            ?.getAttribute(attribute) ?? null,
+      ),
+    name,
+  );
+}
+
 /** The URLs of the multipleEmbed cards, in the order the editor shows them. */
 async function shownUrls(page: Page): Promise<(string | null)[]> {
   return cards(page, 'multipleEmbed').evaluateAll((els) => els.map((el) => el.getAttribute('detail')));
@@ -145,9 +163,42 @@ test.describe('seeded document', () => {
     await expect(cards(page, 'multipleEmbed')).toHaveCount(3);
     await expect(cards(page, 'requiredEmbed')).toHaveCount(1);
 
-    // The card shows the stored preview markup.
-    await expect(cards(page, 'singleEmbed').locator('iframe')).toHaveAttribute('src', 'https://player.example.test/one');
-    await expect(cards(page, 'requiredEmbed').locator('blockquote.fake-post')).toHaveCount(1);
+    // A video card shows the stored markup inside its sandboxed preview frame, and the embed renders there.
+    await expect.poll(() => embedAttributes(cards(page, 'singleEmbed'), 'src')).toEqual(['https://player.example.test/one']);
+    const preview = cards(page, 'singleEmbed').locator('iframe').contentFrame();
+    await expect(preview.locator('iframe').contentFrame().getByText('fake video one')).toBeVisible();
+
+    // The script-only embed has no frame: its card shows the fallback, not the stored markup.
+    await expect(cards(page, 'requiredEmbed').getByTestId('oembed-fallback')).toHaveCount(1);
+    await expect(cards(page, 'requiredEmbed').locator('blockquote.fake-post')).toHaveCount(0);
+  });
+
+  test('preview_iframe_is_sandboxed_without_same_origin', async ({ page }) => {
+    // singleEmbed has one video and multipleEmbed three; requiredEmbed is script-only and has no frame.
+    const frames = page.getByTestId('oembed-card').locator('iframe');
+    await expect(frames).toHaveCount(4);
+    const sandboxes = await frames.evaluateAll((els) => els.map((el) => el.getAttribute('sandbox')));
+    expect(sandboxes).toEqual(['allow-scripts', 'allow-scripts', 'allow-scripts', 'allow-scripts']);
+  });
+
+  test('script_only_embed_shows_card', async ({ page }) => {
+    const card = cards(page, 'requiredEmbed');
+    await expect(card).toHaveCount(1);
+    await expect(card.getByTestId('oembed-fallback')).toContainText('social.example.test');
+    await expect(card.locator('iframe')).toHaveCount(0);
+
+    // None of the stored markup reaches the backoffice DOM: no script element anywhere in this property's
+    // picker, walking every shadow root, and the widget script is nowhere on the page.
+    const scripts = await property(page, 'requiredEmbed').evaluate((root) => {
+      const count = (node: Element | ShadowRoot): number =>
+        [...node.querySelectorAll('*')].reduce(
+          (n, el) => n + (el.tagName === 'SCRIPT' ? 1 : 0) + (el.shadowRoot ? count(el.shadowRoot) : 0),
+          0,
+        );
+      return count(root) + (root.shadowRoot ? count(root.shadowRoot) : 0);
+    });
+    expect(scripts).toBe(0);
+    await expect(page.locator('script[src*="social.example.test"]')).toHaveCount(0);
   });
 
   test('single_with_value_has_no_add_button', async ({ page }) => {
@@ -221,11 +272,8 @@ test.describe('own document with duplicate urls', () => {
   });
 
   test('remove_duplicate_url_removes_clicked_card', async ({ page, umbracoApi }) => {
-    /** The widths of the preview iframes, in the order the editor shows the cards. */
-    const shownWidths = () =>
-      cards(page, 'multipleEmbed')
-        .locator('iframe')
-        .evaluateAll((els) => els.map((el) => el.getAttribute('width')));
+    /** The widths of the embeds, in the order the editor shows the cards. */
+    const shownWidths = () => embedAttributes(cards(page, 'multipleEmbed'), 'width');
     await expect.poll(shownWidths).toEqual(['560', '640']);
 
     await cards(page, 'multipleEmbed').nth(1).getByTestId('oembed-remove').click();

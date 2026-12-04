@@ -6,7 +6,6 @@ import {
 	property,
 	repeat,
 	state,
-	unsafeHTML,
 } from '@umbraco-cms/backoffice/external/lit';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
@@ -20,6 +19,7 @@ import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
 
 import '@umbraco-cms/backoffice/imaging';
 import type { OEmbedPickerValue } from './value';
+import { previewMode, previewSrcdoc, providerHost } from './preview';
 import {
 	addItem,
 	canAdd,
@@ -142,7 +142,12 @@ export class DawoeInputOEmbedElement extends UmbLitElement {
 		this.#modalManagerContext
 			?.open(this, UMB_EMBEDDED_MEDIA_MODAL, { data })
 			.onSubmit()
-			.then((value) => this.#setItems(replaceItem(this._items, item.key, this.#toValue(value))))
+			.then((value) => {
+				// The items may have been replaced from outside (a new value) while the modal was open; the edited
+				// item is then gone, so there is nothing to replace and nothing changed.
+				if (!this._items.some((current) => current.key === item.key)) return;
+				this.#setItems(replaceItem(this._items, item.key, this.#toValue(value)));
+			})
 			.catch(() => undefined);
 	}
 
@@ -191,9 +196,31 @@ export class DawoeInputOEmbedElement extends UmbLitElement {
 				name=${item.value.url}
 				detail=${item.value.url}
 				?readonly=${this.readonly}>
-				${unsafeHTML(item.value.preview)}
+				${this.#renderPreview(item.value)}
 				<uui-action-bar slot="actions">${this.#renderActions(item)}</uui-action-bar>
 			</uui-card-media>
+		`;
+	}
+
+	/**
+	 * The stored markup runs only inside a sandboxed iframe (scripts, but never the backoffice's origin); it is set
+	 * as the srcdoc property, never as HTML of this element. Markup without an iframe (a script-only widget) or no
+	 * markup gets a plain card with the provider host instead.
+	 */
+	#renderPreview(value: OEmbedPickerValue) {
+		if (previewMode(value.preview) === 'frame') {
+			return html`<iframe
+				sandbox="allow-scripts"
+				.srcdoc=${previewSrcdoc(value.preview)}
+				title=${value.url}
+				loading="lazy"></iframe>`;
+		}
+		return html`
+			<div class="fallback" data-mark="oembed-fallback">
+				<umb-icon name="icon-tv"></umb-icon>
+				<h4 class="fallback-host">${providerHost(value.url)}</h4>
+				<span class="fallback-url">${value.url}</span>
+			</div>
 		`;
 	}
 
@@ -256,10 +283,40 @@ export class DawoeInputOEmbedElement extends UmbLitElement {
 				aspect-ratio: 16/9;
 			}
 
+			/* Not interactive in the card, so dragging and the card actions keep working. */
 			.preview-item iframe {
+				display: block;
 				width: 100%;
 				height: 100%;
+				border: 0;
 				pointer-events: none;
+			}
+
+			/* Top-aligned: the card's name and detail bar covers the bottom of the media area. */
+			.fallback {
+				box-sizing: border-box;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: flex-start;
+				gap: var(--uui-size-space-1);
+				padding: var(--uui-size-space-4);
+				text-align: center;
+				overflow: hidden;
+			}
+
+			.fallback-host {
+				margin: 0;
+				font-size: var(--uui-type-default-size);
+				font-weight: 700;
+			}
+
+			.fallback-url {
+				max-width: 100%;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+				font-size: var(--uui-type-small-size);
 			}
 		`,
 	];
