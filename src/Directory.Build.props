@@ -14,6 +14,7 @@
       <PackageProjectUrl>https://github.com/dawoe/OEmbed-Picker-Property-Editor</PackageProjectUrl>
       <RepositoryUrl>https://github.com/dawoe/OEmbed-Picker-Property-Editor</RepositoryUrl>
       <PackageIcon>icon.png</PackageIcon>
+      <PackageReadmeFile>readme.md</PackageReadmeFile>
       <PackageIconUrl />
       <Description>This package implements a property editor that allows you to easily insert items that support the oEmbed protocol</Description>
       <PackageTags>umbraco</PackageTags>
@@ -40,6 +41,10 @@
 
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)../Images/icon.png">
+      <Pack>True</Pack>
+      <PackagePath></PackagePath>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)assets/readme.md">
       <Pack>True</Pack>
       <PackagePath></PackagePath>
     </None>

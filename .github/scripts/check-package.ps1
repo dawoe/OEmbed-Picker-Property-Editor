@@ -100,6 +100,7 @@ foreach ($dep in @($coreId, $uiId)) {
 
 foreach ($id in $expectedIds) {
     Assert-Entry $id 'icon.png'
+    Assert-Entry $id 'readme.md'
 }
 
 if ($packages[$uiId].WithLocalhost.Count -gt 0) {
