@@ -18,38 +18,38 @@ const DOCUMENT_TYPE = 'OEmbed Test Page';
 const video = (name: string) => `https://videos.example.test/${name}`;
 
 const fakeVideo = (name: string, width = 560, height = 315) => ({
-  url: video(name),
-  width,
-  height,
-  preview: `<iframe width="${width}" height="${height}" srcdoc="&lt;p&gt;fake video ${name}&lt;/p&gt;" src="https://player.example.test/${name}" title="Fake ${name}"></iframe>`,
+	url: video(name),
+	width,
+	height,
+	preview: `<iframe width="${width}" height="${height}" srcdoc="&lt;p&gt;fake video ${name}&lt;/p&gt;" src="https://player.example.test/${name}" title="Fake ${name}"></iframe>`,
 });
 
 // The seeded script-only value. requiredEmbed is mandatory, so a document without it cannot be published.
 const requiredEmbed = [
-  {
-    url: 'https://social.example.test/post/1',
-    width: 0,
-    height: 0,
-    preview:
-      '<blockquote class="fake-post"><p>fake post</p></blockquote><script src="https://social.example.test/widgets.js"></script>',
-  },
+	{
+		url: 'https://social.example.test/post/1',
+		width: 0,
+		height: 0,
+		preview:
+			'<blockquote class="fake-post"><p>fake post</p></blockquote><script src="https://social.example.test/widgets.js"></script>',
+	},
 ];
 
 function property(page: Page, alias: string): Locator {
-  return page.getByTestId(`property:${alias}`);
+	return page.getByTestId(`property:${alias}`);
 }
 
 function cards(page: Page, alias: string): Locator {
-  return property(page, alias).getByTestId('oembed-card');
+	return property(page, alias).getByTestId('oembed-card');
 }
 
 function addButton(page: Page, alias: string): Locator {
-  return property(page, alias).getByTestId('oembed-add');
+	return property(page, alias).getByTestId('oembed-add');
 }
 
 async function openDocument(page: Page, id: string): Promise<void> {
-  await page.goto(`/umbraco/section/content/workspace/document/edit/${id}`);
-  await expect(property(page, 'multipleEmbed').locator('dawoe-input-oembed')).toBeVisible({ timeout: 30_000 });
+	await page.goto(`/umbraco/section/content/workspace/document/edit/${id}`);
+	await expect(property(page, 'multipleEmbed').locator('dawoe-input-oembed')).toBeVisible({ timeout: 30_000 });
 }
 
 /**
@@ -57,43 +57,43 @@ async function openDocument(page: Page, id: string): Promise<void> {
  * requiredEmbed filled; returns its id. The Management API saves a document with an empty mandatory property.
  */
 async function createDocument(
-  umbracoApi: ApiHelpers,
-  name: string,
-  multipleEmbed: unknown[],
-  required: unknown[] | null = requiredEmbed,
+	umbracoApi: ApiHelpers,
+	name: string,
+	multipleEmbed: unknown[],
+	required: unknown[] | null = requiredEmbed,
 ): Promise<string> {
-  await umbracoApi.document.ensureNameNotExists(name);
-  const documentType = await umbracoApi.documentType.getByName(DOCUMENT_TYPE);
-  const value = (alias: string, items: unknown) => ({ alias, value: items, culture: null, segment: null });
-  const id = await umbracoApi.document.create({
-    id: randomUUID(),
-    parent: null,
-    documentType: { id: documentType.id },
-    template: null,
-    variants: [{ culture: null, segment: null, name }],
-    values: [value('multipleEmbed', multipleEmbed), ...(required ? [value('requiredEmbed', required)] : [])],
-  });
-  expect(id).toBeTruthy();
-  return id;
+	await umbracoApi.document.ensureNameNotExists(name);
+	const documentType = await umbracoApi.documentType.getByName(DOCUMENT_TYPE);
+	const value = (alias: string, items: unknown) => ({ alias, value: items, culture: null, segment: null });
+	const id = await umbracoApi.document.create({
+		id: randomUUID(),
+		parent: null,
+		documentType: { id: documentType.id },
+		template: null,
+		variants: [{ culture: null, segment: null, name }],
+		values: [value('multipleEmbed', multipleEmbed), ...(required ? [value('requiredEmbed', required)] : [])],
+	});
+	expect(id).toBeTruthy();
+	return id;
 }
 
 /** The box of a card, or a clear error when it has none (not rendered or not visible). */
 async function box(card: Locator, what: string): Promise<{ x: number; y: number; width: number; height: number }> {
-  const result = await card.boundingBox();
-  if (!result) throw new Error(`The ${what} card has no bounding box: it is not rendered or not visible.`);
-  return result;
+	const result = await card.boundingBox();
+	if (!result) throw new Error(`The ${what} card has no bounding box: it is not rendered or not visible.`);
+	return result;
 }
 
 /** Clicks Save and waits for the document update to succeed. */
 async function save(page: Page, id: string): Promise<void> {
-  const saved = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'PUT' &&
-      response.url().endsWith(`/umbraco/management/api/v1/document/${id}`) &&
-      response.status() === 200,
-  );
-  await page.getByTestId('workspace-action:Umb.WorkspaceAction.Document.Save').click();
-  await saved;
+	const saved = page.waitForResponse(
+		(response) =>
+			response.request().method() === 'PUT' &&
+			response.url().endsWith(`/umbraco/management/api/v1/document/${id}`) &&
+			response.status() === 200,
+	);
+	await page.getByTestId('workspace-action:Umb.WorkspaceAction.Document.Save').click();
+	await saved;
 }
 
 /**
@@ -101,22 +101,22 @@ async function save(page: Page, id: string): Promise<void> {
  * inside a sandboxed iframe's srcdoc, so the attribute is read from that srcdoc document.
  */
 async function embedAttributes(cardList: Locator, name: string): Promise<(string | null)[]> {
-  return cardList.locator('iframe').evaluateAll(
-    (frames, attribute) =>
-      frames.map(
-        (frame) =>
-          new DOMParser()
-            .parseFromString((frame as HTMLIFrameElement).srcdoc, 'text/html')
-            .querySelector('iframe')
-            ?.getAttribute(attribute) ?? null,
-      ),
-    name,
-  );
+	return cardList.locator('iframe').evaluateAll(
+		(frames, attribute) =>
+			frames.map(
+				(frame) =>
+					new DOMParser()
+						.parseFromString((frame as HTMLIFrameElement).srcdoc, 'text/html')
+						.querySelector('iframe')
+						?.getAttribute(attribute) ?? null,
+			),
+		name,
+	);
 }
 
 /** The URLs of the multipleEmbed cards, in the order the editor shows them. */
 async function shownUrls(page: Page): Promise<(string | null)[]> {
-  return cards(page, 'multipleEmbed').evaluateAll((els) => els.map((el) => el.getAttribute('detail')));
+	return cards(page, 'multipleEmbed').evaluateAll((els) => els.map((el) => el.getAttribute('detail')));
 }
 
 /**
@@ -129,217 +129,217 @@ async function shownUrls(page: Page): Promise<(string | null)[]> {
  * until the editor shows the source at its new position; only then is it dropped.
  */
 async function dragCardOnto(page: Page, source: Locator, target: Locator): Promise<void> {
-  const sourceUrl = await source.getAttribute('detail');
-  const targetIndex = (await shownUrls(page)).indexOf(await target.getAttribute('detail'));
-  const from = await box(source, 'source');
-  const to = await box(target, 'target');
-  const x = to.x + to.width / 4;
-  const y = to.y + to.height / 2;
+	const sourceUrl = await source.getAttribute('detail');
+	const targetIndex = (await shownUrls(page)).indexOf(await target.getAttribute('detail'));
+	const from = await box(source, 'source');
+	const to = await box(target, 'target');
+	const x = to.x + to.width / 4;
+	const y = to.y + to.height / 2;
 
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(x, y, { steps: 5 });
-  let nudge = 0;
-  await expect(async () => {
-    nudge = 1 - nudge;
-    await page.mouse.move(x + nudge, y);
-    expect((await shownUrls(page)).indexOf(sourceUrl), 'drag did not move the card').toBe(targetIndex);
-  }).toPass({ timeout: 10_000, intervals: [50] });
-  await page.mouse.up();
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(x, y, { steps: 5 });
+	let nudge = 0;
+	await expect(async () => {
+		nudge = 1 - nudge;
+		await page.mouse.move(x + nudge, y);
+		expect((await shownUrls(page)).indexOf(sourceUrl), 'drag did not move the card').toBe(targetIndex);
+	}).toPass({ timeout: 10_000, intervals: [50] });
+	await page.mouse.up();
 }
 
 /** The validity state the property's picker element reports (it is a form control), or undefined if it has none. */
 async function validity(page: Page, alias: string): Promise<Partial<ValidityState> | undefined> {
-  return property(page, alias)
-    .locator('dawoe-oembed-picker')
-    .evaluate((el) => {
-      const state = (el as HTMLElement & { validity?: ValidityState }).validity;
-      return state ? { valid: state.valid, valueMissing: !!state.valueMissing } : undefined;
-    });
+	return property(page, alias)
+		.locator('dawoe-oembed-picker')
+		.evaluate((el) => {
+			const state = (el as HTMLElement & { validity?: ValidityState }).validity;
+			return state ? { valid: state.valid, valueMissing: !!state.valueMissing } : undefined;
+		});
 }
 
 /** The stored multipleEmbed value, read through the Management API. */
 async function storedItems(umbracoApi: ApiHelpers, id: string): Promise<{ url: string; width: number; height: number }[]> {
-  const document = await umbracoApi.document.get(id);
-  return document.values.find((v: { alias: string }) => v.alias === 'multipleEmbed')?.value ?? [];
+	const document = await umbracoApi.document.get(id);
+	return document.values.find((v: { alias: string }) => v.alias === 'multipleEmbed')?.value ?? [];
 }
 
 /** The URLs of the stored multipleEmbed value. */
 async function storedUrls(umbracoApi: ApiHelpers, id: string): Promise<string[]> {
-  return (await storedItems(umbracoApi, id)).map((item) => item.url);
+	return (await storedItems(umbracoApi, id)).map((item) => item.url);
 }
 
 test.describe('seeded document', () => {
-  let documentId: string;
+	let documentId: string;
 
-  test.beforeEach(async ({ umbracoApi, page }) => {
-    documentId = (await umbracoApi.document.getByName(SEEDED_DOCUMENT)).id;
-    await openDocument(page, documentId);
-  });
+	test.beforeEach(async ({ umbracoApi, page }) => {
+		documentId = (await umbracoApi.document.getByName(SEEDED_DOCUMENT)).id;
+		await openDocument(page, documentId);
+	});
 
-  test('seeded_document_shows_preview_cards', async ({ page }) => {
-    await expect(cards(page, 'singleEmbed')).toHaveCount(1);
-    await expect(cards(page, 'multipleEmbed')).toHaveCount(3);
-    await expect(cards(page, 'requiredEmbed')).toHaveCount(1);
+	test('seeded_document_shows_preview_cards', async ({ page }) => {
+		await expect(cards(page, 'singleEmbed')).toHaveCount(1);
+		await expect(cards(page, 'multipleEmbed')).toHaveCount(3);
+		await expect(cards(page, 'requiredEmbed')).toHaveCount(1);
 
-    // A video card shows the stored markup inside its sandboxed preview frame, and the embed renders there.
-    await expect.poll(() => embedAttributes(cards(page, 'singleEmbed'), 'src')).toEqual(['https://player.example.test/one']);
-    const preview = cards(page, 'singleEmbed').locator('iframe').contentFrame();
-    await expect(preview.locator('iframe').contentFrame().getByText('fake video one')).toBeVisible();
+		// A video card shows the stored markup inside its sandboxed preview frame, and the embed renders there.
+		await expect.poll(() => embedAttributes(cards(page, 'singleEmbed'), 'src')).toEqual(['https://player.example.test/one']);
+		const preview = cards(page, 'singleEmbed').locator('iframe').contentFrame();
+		await expect(preview.locator('iframe').contentFrame().getByText('fake video one')).toBeVisible();
 
-    // The script-only embed has no frame: its card shows the fallback, not the stored markup.
-    await expect(cards(page, 'requiredEmbed').getByTestId('oembed-fallback')).toHaveCount(1);
-    await expect(cards(page, 'requiredEmbed').locator('blockquote.fake-post')).toHaveCount(0);
-  });
+		// The script-only embed has no frame: its card shows the fallback, not the stored markup.
+		await expect(cards(page, 'requiredEmbed').getByTestId('oembed-fallback')).toHaveCount(1);
+		await expect(cards(page, 'requiredEmbed').locator('blockquote.fake-post')).toHaveCount(0);
+	});
 
-  test('preview_iframe_is_sandboxed_without_same_origin', async ({ page }) => {
-    // singleEmbed has one video and multipleEmbed three; requiredEmbed is script-only and has no frame.
-    const frames = page.getByTestId('oembed-card').locator('iframe');
-    await expect(frames).toHaveCount(4);
-    const sandboxes = await frames.evaluateAll((els) => els.map((el) => el.getAttribute('sandbox')));
-    expect(sandboxes).toEqual(['allow-scripts', 'allow-scripts', 'allow-scripts', 'allow-scripts']);
-  });
+	test('preview_iframe_is_sandboxed_without_same_origin', async ({ page }) => {
+		// singleEmbed has one video and multipleEmbed three; requiredEmbed is script-only and has no frame.
+		const frames = page.getByTestId('oembed-card').locator('iframe');
+		await expect(frames).toHaveCount(4);
+		const sandboxes = await frames.evaluateAll((els) => els.map((el) => el.getAttribute('sandbox')));
+		expect(sandboxes).toEqual(['allow-scripts', 'allow-scripts', 'allow-scripts', 'allow-scripts']);
+	});
 
-  test('script_only_embed_shows_card', async ({ page }) => {
-    const card = cards(page, 'requiredEmbed');
-    await expect(card).toHaveCount(1);
-    await expect(card.getByTestId('oembed-fallback')).toContainText('social.example.test');
-    await expect(card.locator('iframe')).toHaveCount(0);
+	test('script_only_embed_shows_card', async ({ page }) => {
+		const card = cards(page, 'requiredEmbed');
+		await expect(card).toHaveCount(1);
+		await expect(card.getByTestId('oembed-fallback')).toContainText('social.example.test');
+		await expect(card.locator('iframe')).toHaveCount(0);
 
-    // None of the stored markup reaches the backoffice DOM: no script element anywhere in this property's
-    // picker, walking every shadow root, and the widget script is nowhere on the page.
-    const scripts = await property(page, 'requiredEmbed').evaluate((root) => {
-      const count = (node: Element | ShadowRoot): number =>
-        [...node.querySelectorAll('*')].reduce(
-          (n, el) => n + (el.tagName === 'SCRIPT' ? 1 : 0) + (el.shadowRoot ? count(el.shadowRoot) : 0),
-          0,
-        );
-      return count(root) + (root.shadowRoot ? count(root.shadowRoot) : 0);
-    });
-    expect(scripts).toBe(0);
-    await expect(page.locator('script[src*="social.example.test"]')).toHaveCount(0);
-  });
+		// None of the stored markup reaches the backoffice DOM: no script element anywhere in this property's
+		// picker, walking every shadow root, and the widget script is nowhere on the page.
+		const scripts = await property(page, 'requiredEmbed').evaluate((root) => {
+			const count = (node: Element | ShadowRoot): number =>
+				[...node.querySelectorAll('*')].reduce(
+					(n, el) => n + (el.tagName === 'SCRIPT' ? 1 : 0) + (el.shadowRoot ? count(el.shadowRoot) : 0),
+					0,
+				);
+			return count(root) + (root.shadowRoot ? count(root.shadowRoot) : 0);
+		});
+		expect(scripts).toBe(0);
+		await expect(page.locator('script[src*="social.example.test"]')).toHaveCount(0);
+	});
 
-  test('single_with_value_has_no_add_button', async ({ page }) => {
-    // The single picker has rendered its card, so the missing button below is not a timing accident.
-    await expect(cards(page, 'singleEmbed')).toHaveCount(1);
-    await expect(addButton(page, 'singleEmbed')).toHaveCount(0);
-    await expect(addButton(page, 'requiredEmbed')).toHaveCount(0);
-    // The multiple picker keeps its add button, so the locator itself is right.
-    await expect(addButton(page, 'multipleEmbed')).toBeVisible();
-  });
+	test('single_with_value_has_no_add_button', async ({ page }) => {
+		// The single picker has rendered its card, so the missing button below is not a timing accident.
+		await expect(cards(page, 'singleEmbed')).toHaveCount(1);
+		await expect(addButton(page, 'singleEmbed')).toHaveCount(0);
+		await expect(addButton(page, 'requiredEmbed')).toHaveCount(0);
+		// The multiple picker keeps its add button, so the locator itself is right.
+		await expect(addButton(page, 'multipleEmbed')).toBeVisible();
+	});
 });
 
 test.describe('own document', () => {
-  // Large enough that the three cards share one row above the workspace footer: at 1280x720 the
-  // third card sits partly under the footer.
-  test.use({ viewport: { width: 1600, height: 1200 } });
+	// Large enough that the three cards share one row above the workspace footer: at 1280x720 the
+	// third card sits partly under the footer.
+	test.use({ viewport: { width: 1600, height: 1200 } });
 
-  let documentId: string;
+	let documentId: string;
 
-  test.beforeEach(async ({ umbracoApi, page }) => {
-    documentId = await createDocument(umbracoApi, OWN_DOCUMENT, [fakeVideo('one'), fakeVideo('two'), fakeVideo('three')]);
-    await openDocument(page, documentId);
-    await expect(cards(page, 'multipleEmbed')).toHaveCount(3);
-  });
+	test.beforeEach(async ({ umbracoApi, page }) => {
+		documentId = await createDocument(umbracoApi, OWN_DOCUMENT, [fakeVideo('one'), fakeVideo('two'), fakeVideo('three')]);
+		await openDocument(page, documentId);
+		await expect(cards(page, 'multipleEmbed')).toHaveCount(3);
+	});
 
-  test.afterEach(async ({ umbracoApi }) => {
-    await umbracoApi.document.ensureNameNotExists(OWN_DOCUMENT);
-  });
+	test.afterEach(async ({ umbracoApi }) => {
+		await umbracoApi.document.ensureNameNotExists(OWN_DOCUMENT);
+	});
 
-  test('remove_item_and_save', async ({ page, umbracoApi }) => {
-    await cards(page, 'multipleEmbed').nth(1).getByTestId('oembed-remove').click();
-    await expect(cards(page, 'multipleEmbed')).toHaveCount(2);
+	test('remove_item_and_save', async ({ page, umbracoApi }) => {
+		await cards(page, 'multipleEmbed').nth(1).getByTestId('oembed-remove').click();
+		await expect(cards(page, 'multipleEmbed')).toHaveCount(2);
 
-    await save(page, documentId);
-    await page.reload();
-    await expect(cards(page, 'multipleEmbed')).toHaveCount(2);
+		await save(page, documentId);
+		await page.reload();
+		await expect(cards(page, 'multipleEmbed')).toHaveCount(2);
 
-    await expect.poll(() => storedUrls(umbracoApi, documentId)).toEqual([video('one'), video('three')]);
-    await expect.poll(() => shownUrls(page)).toEqual([video('one'), video('three')]);
-  });
+		await expect.poll(() => storedUrls(umbracoApi, documentId)).toEqual([video('one'), video('three')]);
+		await expect.poll(() => shownUrls(page)).toEqual([video('one'), video('three')]);
+	});
 
-  test('reorder_and_save', async ({ page, umbracoApi }) => {
-    const card = (name: string) => cards(page, 'multipleEmbed').and(page.locator(`[detail="${video(name)}"]`));
+	test('reorder_and_save', async ({ page, umbracoApi }) => {
+		const card = (name: string) => cards(page, 'multipleEmbed').and(page.locator(`[detail="${video(name)}"]`));
 
-    await dragCardOnto(page, card('three'), card('one'));
-    await expect.poll(() => shownUrls(page)).toEqual([video('three'), video('one'), video('two')]);
+		await dragCardOnto(page, card('three'), card('one'));
+		await expect.poll(() => shownUrls(page)).toEqual([video('three'), video('one'), video('two')]);
 
-    await save(page, documentId);
-    await page.reload();
-    await expect(cards(page, 'multipleEmbed')).toHaveCount(3);
+		await save(page, documentId);
+		await page.reload();
+		await expect(cards(page, 'multipleEmbed')).toHaveCount(3);
 
-    await expect.poll(() => storedUrls(umbracoApi, documentId)).toEqual([video('three'), video('one'), video('two')]);
-    await expect.poll(() => shownUrls(page)).toEqual([video('three'), video('one'), video('two')]);
-  });
+		await expect.poll(() => storedUrls(umbracoApi, documentId)).toEqual([video('three'), video('one'), video('two')]);
+		await expect.poll(() => shownUrls(page)).toEqual([video('three'), video('one'), video('two')]);
+	});
 });
 
 test.describe('own document with duplicate urls', () => {
-  test.use({ viewport: { width: 1600, height: 1200 } });
+	test.use({ viewport: { width: 1600, height: 1200 } });
 
-  let documentId: string;
+	let documentId: string;
 
-  test.beforeEach(async ({ umbracoApi, page }) => {
-    // The same URL twice, at different sizes.
-    documentId = await createDocument(umbracoApi, DUPLICATES_DOCUMENT, [fakeVideo('one'), fakeVideo('one', 640, 360)]);
-    await openDocument(page, documentId);
-    await expect(cards(page, 'multipleEmbed')).toHaveCount(2);
-  });
+	test.beforeEach(async ({ umbracoApi, page }) => {
+		// The same URL twice, at different sizes.
+		documentId = await createDocument(umbracoApi, DUPLICATES_DOCUMENT, [fakeVideo('one'), fakeVideo('one', 640, 360)]);
+		await openDocument(page, documentId);
+		await expect(cards(page, 'multipleEmbed')).toHaveCount(2);
+	});
 
-  test.afterEach(async ({ umbracoApi }) => {
-    await umbracoApi.document.ensureNameNotExists(DUPLICATES_DOCUMENT);
-  });
+	test.afterEach(async ({ umbracoApi }) => {
+		await umbracoApi.document.ensureNameNotExists(DUPLICATES_DOCUMENT);
+	});
 
-  test('remove_duplicate_url_removes_clicked_card', async ({ page, umbracoApi }) => {
-    /** The widths of the embeds, in the order the editor shows the cards. */
-    const shownWidths = () => embedAttributes(cards(page, 'multipleEmbed'), 'width');
-    await expect.poll(shownWidths).toEqual(['560', '640']);
+	test('remove_duplicate_url_removes_clicked_card', async ({ page, umbracoApi }) => {
+		/** The widths of the embeds, in the order the editor shows the cards. */
+		const shownWidths = () => embedAttributes(cards(page, 'multipleEmbed'), 'width');
+		await expect.poll(shownWidths).toEqual(['560', '640']);
 
-    await cards(page, 'multipleEmbed').nth(1).getByTestId('oembed-remove').click();
-    await expect(cards(page, 'multipleEmbed')).toHaveCount(1);
-    await expect.poll(shownWidths).toEqual(['560']);
+		await cards(page, 'multipleEmbed').nth(1).getByTestId('oembed-remove').click();
+		await expect(cards(page, 'multipleEmbed')).toHaveCount(1);
+		await expect.poll(shownWidths).toEqual(['560']);
 
-    await save(page, documentId);
-    await expect
-      .poll(() => storedItems(umbracoApi, documentId))
-      .toEqual([expect.objectContaining({ url: video('one'), width: 560, height: 315 })]);
+		await save(page, documentId);
+		await expect
+			.poll(() => storedItems(umbracoApi, documentId))
+			.toEqual([expect.objectContaining({ url: video('one'), width: 560, height: 315 })]);
 
-    await page.reload();
-    await expect(cards(page, 'multipleEmbed')).toHaveCount(1);
-    await expect.poll(shownWidths).toEqual(['560']);
-  });
+		await page.reload();
+		await expect(cards(page, 'multipleEmbed')).toHaveCount(1);
+		await expect.poll(shownWidths).toEqual(['560']);
+	});
 });
 
 test.describe('own document without the required value', () => {
-  let documentId: string;
+	let documentId: string;
 
-  test.beforeEach(async ({ umbracoApi, page }) => {
-    documentId = await createDocument(umbracoApi, REQUIRED_DOCUMENT, [fakeVideo('one')], null);
-    await openDocument(page, documentId);
-    await expect(addButton(page, 'requiredEmbed')).toBeVisible();
-    await expect(cards(page, 'requiredEmbed')).toHaveCount(0);
-  });
+	test.beforeEach(async ({ umbracoApi, page }) => {
+		documentId = await createDocument(umbracoApi, REQUIRED_DOCUMENT, [fakeVideo('one')], null);
+		await openDocument(page, documentId);
+		await expect(addButton(page, 'requiredEmbed')).toBeVisible();
+		await expect(cards(page, 'requiredEmbed')).toHaveCount(0);
+	});
 
-  test.afterEach(async ({ umbracoApi }) => {
-    await umbracoApi.document.ensureNameNotExists(REQUIRED_DOCUMENT);
-  });
+	test.afterEach(async ({ umbracoApi }) => {
+		await umbracoApi.document.ensureNameNotExists(REQUIRED_DOCUMENT);
+	});
 
-  test('required_empty_property_shows_message', async ({ page, umbracoApi }) => {
-    // The editor itself (not only the server) knows the mandatory property is missing its value.
-    await expect.poll(() => validity(page, 'requiredEmbed')).toMatchObject({ valid: false, valueMissing: true });
-    await expect.poll(() => validity(page, 'multipleEmbed')).toMatchObject({ valid: true });
+	test('required_empty_property_shows_message', async ({ page, umbracoApi }) => {
+		// The editor itself (not only the server) knows the mandatory property is missing its value.
+		await expect.poll(() => validity(page, 'requiredEmbed')).toMatchObject({ valid: false, valueMissing: true });
+		await expect.poll(() => validity(page, 'multipleEmbed')).toMatchObject({ valid: true });
 
-    await page.getByTestId('workspace-action:Umb.WorkspaceAction.Document.SaveAndPublish').click();
+		await page.getByTestId('workspace-action:Umb.WorkspaceAction.Document.SaveAndPublish').click();
 
-    // Umbraco's own required UI, checked without depending on the backoffice language: the property layout is
-    // marked invalid and its validation message (the property editor's message, shown under the editor) is filled.
-    const layout = property(page, 'requiredEmbed').locator('umb-property-layout');
-    await expect(layout).toHaveAttribute('invalid', '');
-    await expect(layout.locator('umb-form-validation-message #messages')).toHaveText(/\S/);
-    // The other properties are valid.
-    await expect(property(page, 'multipleEmbed').locator('umb-form-validation-message #messages')).not.toHaveText(/\S/);
+		// Umbraco's own required UI, checked without depending on the backoffice language: the property layout is
+		// marked invalid and its validation message (the property editor's message, shown under the editor) is filled.
+		const layout = property(page, 'requiredEmbed').locator('umb-property-layout');
+		await expect(layout).toHaveAttribute('invalid', '');
+		await expect(layout.locator('umb-form-validation-message #messages')).toHaveText(/\S/);
+		// The other properties are valid.
+		await expect(property(page, 'multipleEmbed').locator('umb-form-validation-message #messages')).not.toHaveText(/\S/);
 
-    // Nothing was published.
-    expect(await umbracoApi.document.isDocumentPublished(documentId)).toBe(false);
-  });
+		// Nothing was published.
+		expect(await umbracoApi.document.isDocumentPublished(documentId)).toBe(false);
+	});
 });
