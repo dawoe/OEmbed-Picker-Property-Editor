@@ -3,7 +3,7 @@ import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
 import './dawoe-input-oembed';
 import { UmbChangeEvent  } from "@umbraco-cms/backoffice/event";
 import { type UmbPropertyEditorConfigCollection } from "@umbraco-cms/backoffice/property-editor";
-import { OEmbedPickerValue } from "./oembedvalue";
+import type { OEmbedPickerValue } from "./value";
 
 
 @customElement('dawoe-oembed-picker')

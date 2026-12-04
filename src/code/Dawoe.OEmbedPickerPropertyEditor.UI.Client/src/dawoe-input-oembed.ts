@@ -21,7 +21,7 @@ import {
 
 
 import '@umbraco-cms/backoffice/imaging';
-import { OEmbedPickerValue } from './oembedvalue';
+import { parseValue, type OEmbedPickerValue } from './value';
 
 const elementName = 'dawoe-input-ombed';
 @customElement(elementName)
@@ -74,7 +74,7 @@ export class DawoeInputOmbedElement extends UmbFormControlMixin<string | undefin
 
 	@property({ type: String })
 	public override set value(selectionString: string | undefined) {
-		this.selection = selectionString ? JSON.parse(selectionString) : [];
+		this.selection = parseValue(selectionString);
 	}
 	public override get value(): string | undefined {
 		return this.selection.length > 0 ? JSON.stringify(this.selection) : undefined;
