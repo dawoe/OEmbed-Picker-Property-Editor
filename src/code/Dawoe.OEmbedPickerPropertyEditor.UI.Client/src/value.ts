@@ -16,3 +16,8 @@ export function parseValue(raw: unknown): OEmbedPickerValue[] {
 		return [];
 	}
 }
+
+/** The value to store for the picked items: an emptied property stores nothing. */
+export function toStoredValue(values: OEmbedPickerValue[]): OEmbedPickerValue[] | undefined {
+	return values.length > 0 ? [...values] : undefined;
+}

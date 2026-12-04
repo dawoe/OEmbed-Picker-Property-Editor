@@ -2,7 +2,6 @@ import {
 	css,
 	customElement,
 	html,
-	ifDefined,
 	nothing,
 	property,
 	repeat,
@@ -12,72 +11,67 @@ import {
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbSorterController } from '@umbraco-cms/backoffice/sorter';
-import { UmbFormControlMixin } from '@umbraco-cms/backoffice/validation';
-import { UMB_EMBEDDED_MEDIA_MODAL, UmbEmbeddedMediaModalData } from '@umbraco-cms/backoffice/embedded-media';
-
 import {
-	UMB_MODAL_MANAGER_CONTEXT,
-} from "@umbraco-cms/backoffice/modal";
-
+	UMB_EMBEDDED_MEDIA_MODAL,
+	type UmbEmbeddedMediaModalData,
+	type UmbEmbeddedMediaModalValue,
+} from '@umbraco-cms/backoffice/embedded-media';
+import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
 
 import '@umbraco-cms/backoffice/imaging';
-import { parseValue, type OEmbedPickerValue } from './value';
+import type { OEmbedPickerValue } from './value';
+import {
+	addItem,
+	canAdd,
+	removeItem,
+	reorder,
+	replaceItem,
+	syncItems,
+	toValues,
+	type PickerItem,
+} from './items';
 
-const elementName = 'dawoe-input-ombed';
+const elementName = 'dawoe-input-oembed';
+
+/**
+ * The picked embeds as sortable preview cards. Every item has an in-memory key, so the same URL can be picked
+ * more than once and each card is still sorted, edited and removed on its own. `selection` is the plain values.
+ */
 @customElement(elementName)
-export class DawoeInputOmbedElement extends UmbFormControlMixin<string | undefined, typeof UmbLitElement>(UmbLitElement) {
-	#sorter = new UmbSorterController<OEmbedPickerValue>(this, {
-		getUniqueOfElement: (element) => {
-			return element.getAttribute('detail');
-		},
-		getUniqueOfModel: (modelEntry) => {
-			return modelEntry.url;
-		},
+export class DawoeInputOEmbedElement extends UmbLitElement {
+	#sorter = new UmbSorterController<PickerItem>(this, {
+		getUniqueOfElement: (element) => element.getAttribute('data-key'),
+		getUniqueOfModel: (item) => item.key,
 		identifier: 'Dawoe.SorterIdentifier.InputOembed',
 		itemSelector: 'uui-card-media',
 		containerSelector: '.container',
 		/** TODO: This component probably needs some grid-like logic for resolve placement... [LI] */
 		resolvePlacement: () => false,
 		onChange: ({ model }) => {
-			this.selection = model;
-			this.#sortCards(model);
+			this._items = reorder(
+				this._items,
+				model.map((item) => item.key),
+			);
 			this.dispatchEvent(new UmbChangeEvent());
 		},
 	});
 
-	#sortCards(model: Array<OEmbedPickerValue>) {
-		const idToIndexMap: { [url: string]: number } = {};
-		model.forEach((item, index) => {
-			idToIndexMap[item.url] = index;
-		});
-
-		const cards = [...this._cards];
-		this._cards = cards.sort((a, b) => idToIndexMap[a.url] - idToIndexMap[b.url]);
-	}
-
 	/**
-	 * This is a maximum amount of selected items in this input.
+	 * Whether more than one item can be picked.
 	 * @type {boolean}
-	 * @attr
-	 * @default
+	 * @default false
 	 */
 	@property({ type: Boolean })
 	allowMultiple: boolean | undefined = false;
 
-	public set selection(ids: Array<OEmbedPickerValue>) {
-		this._cards = ids;
-		this.#sorter.setModel(this._cards);
+	/** The picked values, in order. Setting the values the element already holds keeps its items (and keys). */
+	@property({ attribute: false })
+	public set selection(values: Array<OEmbedPickerValue>) {
+		this._items = syncItems(this._items, values ?? []);
+		this.#sorter.setModel(this._items);
 	}
 	public get selection(): Array<OEmbedPickerValue> {
-		return this._cards;
-	}
-
-	@property({ type: String })
-	public override set value(selectionString: string | undefined) {
-		this.selection = parseValue(selectionString);
-	}
-	public override get value(): string | undefined {
-		return this.selection.length > 0 ? JSON.stringify(this.selection) : undefined;
+		return toValues(this._items);
 	}
 
 	/**
@@ -102,7 +96,7 @@ export class DawoeInputOmbedElement extends UmbFormControlMixin<string | undefin
 	#readonly = false;
 
 	@state()
-	private _cards: Array<OEmbedPickerValue> = [];
+	private _items: Array<PickerItem> = [];
 
 	#modalManagerContext?: typeof UMB_MODAL_MANAGER_CONTEXT.TYPE;
 
@@ -111,125 +105,115 @@ export class DawoeInputOmbedElement extends UmbFormControlMixin<string | undefin
 
 		this.consumeContext(UMB_MODAL_MANAGER_CONTEXT, (instance) => {
 			this.#modalManagerContext = instance;
-			// modalManagerContext is now ready to be used.
 		});
 	}
 
+	/** Stores the new items, hands them to the sorter and tells the property editor. */
+	#setItems(items: Array<PickerItem>) {
+		this._items = items;
+		this.#sorter.setModel(this._items);
+		this.dispatchEvent(new UmbChangeEvent());
+	}
+
+	#toValue(value: UmbEmbeddedMediaModalValue): OEmbedPickerValue {
+		return {
+			url: value.url,
+			preview: value.markup,
+			width: value.width,
+			height: value.height,
+		};
+	}
 
 	#openPicker() {
-		const modalContext = this.#modalManagerContext?.open(this, UMB_EMBEDDED_MEDIA_MODAL);
-		modalContext
-			?.onSubmit()
-			.then((value) => {				
-				this._cards = [...this._cards, 
-					{
-						url: value.url,
-						preview: value.markup,
-						width: value.width,
-						height: value.height
-					}
-				];
-				this.#sorter.setModel(this._cards);
-				this.dispatchEvent(new UmbChangeEvent());
-			})
+		this.#modalManagerContext
+			?.open(this, UMB_EMBEDDED_MEDIA_MODAL)
+			.onSubmit()
+			.then((value) => this.#setItems(addItem(this._items, this.#toValue(value))))
 			.catch(() => undefined);
-  }
+	}
 
-  #openEditPicker(index:number) {
-    let card = this._cards[index];
-    let data: UmbEmbeddedMediaModalData = {
-      url: card.url,
-      height: card.height,
-      width: card.width, 
-    };
-    const modalContext = this.#modalManagerContext?.open(this, UMB_EMBEDDED_MEDIA_MODAL, { data });
-    
-    modalContext
-      ?.onSubmit()
-      .then((value) => {
-        let items = [...this._cards];
+	#openEditPicker(item: PickerItem) {
+		const data: UmbEmbeddedMediaModalData = {
+			url: item.value.url,
+			height: item.value.height,
+			width: item.value.width,
+		};
 
-        items[index] = {
-          url: value.url,
-          preview: value.markup,
-          width: value.width,
-          height: value.height
-        };
-                       
-        this._cards = [...items];
-        
-        this.#sorter.setModel(this._cards);
-        this.dispatchEvent(new UmbChangeEvent());
-      })
-      .catch(() => undefined);
-  }
+		this.#modalManagerContext
+			?.open(this, UMB_EMBEDDED_MEDIA_MODAL, { data })
+			.onSubmit()
+			.then((value) => this.#setItems(replaceItem(this._items, item.key, this.#toValue(value))))
+			.catch(() => undefined);
+	}
 
-	async #onRemove(index:number) {
-		this._cards = this._cards.filter((_, i) => i !== index);
-		this.#sorter.setModel(this._cards);
-		this.dispatchEvent(new UmbChangeEvent());
-  }
-
-  async #onEdit(index: number) {
-    this.#openEditPicker(index);
-  }
+	#onRemove(item: PickerItem) {
+		this.#setItems(removeItem(this._items, item.key));
+	}
 
 	override render() {
 		return html`<div class="container">${this.#renderItems()} ${this.#renderAddButton()}</div>`;
 	}
 
 	#renderItems() {
-		if (!this._cards?.length) return nothing;
+		if (!this._items.length) return nothing;
 		return html`
 			${repeat(
-			this._cards,
-			(item, index) => item.url,
-			(item, index) => this.#renderItem(item, index),
-		)}
+				this._items,
+				(item) => item.key,
+				(item) => this.#renderItem(item),
+			)}
 		`;
 	}
 
 	#renderAddButton() {
-		// TODO: Stop preventing adding more, instead implement proper validation for user feedback. [NL]
-		//if (this._cards && this.max && this._cards.length >= this.max) return nothing;
-		if ((this.readonly && this._cards.length > 0) || (!this.allowMultiple && this._cards.length > 0)) {
+		if (!canAdd(this._items.length, { readonly: this.readonly, allowMultiple: !!this.allowMultiple })) {
 			return nothing;
-		} else {
-			return html`
-				<uui-button
-					id="btn-add"
-					look="placeholder"
-					@click=${this.#openPicker}
-					label=${this.localize.term('general_choose')}
-					?disabled=${this.readonly}>
-					<uui-icon name="icon-add"></uui-icon>
-					${this.localize.term('general_choose')}
-				</uui-button>
-			`;
 		}
+		return html`
+			<uui-button
+				id="btn-add"
+				data-mark="oembed-add"
+				look="placeholder"
+				@click=${this.#openPicker}
+				label=${this.localize.term('general_choose')}>
+				<uui-icon name="icon-add"></uui-icon>
+				${this.localize.term('general_choose')}
+			</uui-button>
+		`;
 	}
 
-	#renderItem(item: OEmbedPickerValue, index:number) {
+	#renderItem(item: PickerItem) {
 		return html`
-		<uui-card-media class="preview-item"
-				name=${item.url}
-				detail=${item.url}
+			<uui-card-media
+				class="preview-item"
+				data-mark="oembed-card"
+				data-key=${item.key}
+				name=${item.value.url}
+				detail=${item.value.url}
 				?readonly=${this.readonly}>
-				${unsafeHTML(item.preview)}
-				<uui-action-bar slot="actions">${this.#renderActions(item, index)}</uui-action-bar>
+				${unsafeHTML(item.value.preview)}
+				<uui-action-bar slot="actions">${this.#renderActions(item)}</uui-action-bar>
 			</uui-card-media>
 		`;
 	}
 
-	#renderActions(item: OEmbedPickerValue, index:number) {
+	#renderActions(item: PickerItem) {
 		if (this.readonly) return nothing;
-    return html`
-      <uui-button label=${this.localize.term('general_edit')} look="secondary" @click=${() => this.#onEdit(index)}>
-        <uui-icon name="icon-edit"></uui-icon>
-      </uui-button>
-			<uui-button label=${this.localize.term('general_remove')} look="secondary" @click=${() => this.#onRemove(index)}>
+		return html`
+			<uui-button
+				data-mark="oembed-edit"
+				label=${this.localize.term('general_edit')}
+				look="secondary"
+				@click=${() => this.#openEditPicker(item)}>
+				<uui-icon name="icon-edit"></uui-icon>
+			</uui-button>
+			<uui-button
+				data-mark="oembed-remove"
+				label=${this.localize.term('general_remove')}
+				look="secondary"
+				@click=${() => this.#onRemove(item)}>
 				<uui-icon name="icon-trash"></uui-icon>
-			</uui-button>     
+			</uui-button>
 		`;
 	}
 
@@ -268,12 +252,11 @@ export class DawoeInputOmbedElement extends UmbFormControlMixin<string | undefin
 				background-repeat: repeat;
 			}
 
-			.preview-item{
-
+			.preview-item {
 				aspect-ratio: 16/9;
 			}
 
-			.preview-item iframe{
+			.preview-item iframe {
 				width: 100%;
 				height: 100%;
 				pointer-events: none;
@@ -282,10 +265,10 @@ export class DawoeInputOmbedElement extends UmbFormControlMixin<string | undefin
 	];
 }
 
-export { DawoeInputOmbedElement as element };
+export { DawoeInputOEmbedElement as element };
 
 declare global {
 	interface HTMLElementTagNameMap {
-		[elementName]: DawoeInputOmbedElement;
+		[elementName]: DawoeInputOEmbedElement;
 	}
 }

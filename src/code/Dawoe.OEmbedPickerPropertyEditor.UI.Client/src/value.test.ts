@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseValue, type OEmbedPickerValue } from './value';
+import { parseValue, toStoredValue, type OEmbedPickerValue } from './value';
 
 const item: OEmbedPickerValue = { url: 'https://example.com/v', width: 640, height: 360, preview: '<iframe></iframe>' };
 
@@ -25,5 +25,16 @@ describe('parseValue', () => {
 
 	it('parseValue_Object_Is_Empty', () => {
 		expect(parseValue({})).toEqual([]);
+	});
+});
+
+describe('toStoredValue', () => {
+	it('toStoredValue_Empty_Is_Undefined', () => {
+		expect(toStoredValue([])).toBeUndefined();
+	});
+
+	it('toStoredValue_Keeps_Items', () => {
+		const other: OEmbedPickerValue = { ...item, url: 'https://example.com/w' };
+		expect(toStoredValue([item, other])).toEqual([item, other]);
 	});
 });
