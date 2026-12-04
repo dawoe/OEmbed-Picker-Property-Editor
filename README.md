@@ -1,75 +1,57 @@
 # OEmbed Picker Property Editor for Umbraco
 
-[![Build status](https://ci.appveyor.com/api/projects/status/glmu0g4euryf70o1?svg=true)](https://ci.appveyor.com/project/dawoe/oembed-picker-property-editor)
+[![PR validation](https://github.com/dawoe/OEmbed-Picker-Property-Editor/actions/workflows/pr-validation.yml/badge.svg)](https://github.com/dawoe/OEmbed-Picker-Property-Editor/actions/workflows/pr-validation.yml)
+[![NuGet](https://img.shields.io/nuget/v/Dawoe.OEmbedPickerPropertyEditor.svg)](https://www.nuget.org/packages/Dawoe.OEmbedPickerPropertyEditor)
+[![MyGet pre-release](https://img.shields.io/myget/dawoe-umbraco/vpre/Dawoe.OEmbedPickerPropertyEditor.svg)](https://www.myget.org/feed/dawoe-umbraco/package/nuget/Dawoe.OEmbedPickerPropertyEditor)
 
-| NuGet Packages  | Version                                                                                                                                                                                               |
-|:--------------- |:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Release**     | [![NuGet download](http://img.shields.io/nuget/v/Dawoe.OEmbedPickerPropertyEditor.svg)](https://www.nuget.org/packages/Dawoe.OEmbedPickerPropertyEditor)                                              |
-| **Pre-release** | [![MyGet Pre Release](https://img.shields.io/myget/dawoe-umbraco/vpre/Dawoe.OEmbedPickerPropertyEditor.svg)](https://www.myget.org/feed/dawoe-umbraco/package/nuget/Dawoe.OEmbedPickerPropertyEditor) |
-
-| Umbraco Packages |                                                                                                                                                                           |
-|:---------------- |:------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Release**      | [![Our Umbraco project page](https://img.shields.io/badge/our-umbraco-orange.svg)](https://our.umbraco.org/projects/backoffice-extensions/oembed-picker-property-editor/) |
-| **Pre-release**  | [![AppVeyor Artifacts](https://img.shields.io/badge/appveyor-umbraco-orange.svg)](https://ci.appveyor.com/project/dawoe/oembed-picker-property-editor/build/artifacts)    |
+An Umbraco property editor that lets editors insert items from any provider that supports the oEmbed protocol (videos,
+posts, maps and more) by pasting a URL. Supports **Umbraco 18.x** (.NET 10). For Umbraco 17 use the 17.x package
+(branch `v17/develop`).
 
 ## Installation
 
-### Package
+```bash
+dotnet add package Dawoe.OEmbedPickerPropertyEditor
+```
 
-Download and install the package from : [http://our.umbraco.org/projects/backoffice-extensions/oembed-picker-property-editor](http://our.umbraco.org/projects/backoffice-extensions/oembed-picker-property-editor)
-
-### Nuget
-
-`Install-Package Dawoe.OEmbedPickerPropertyEditor`
-
-If you only need the binaries you can install
-
-`Install-Package Dawoe.OEmbedPickerPropertyEditor.Core`
+If a project only renders the content and does not host the backoffice, `Dawoe.OEmbedPickerPropertyEditor.Core` is
+enough.
 
 ## Usage
 
-### CMS Configuration
+1. In Umbraco create a data type and choose **OEmbed Picker** as the property editor.
+2. Tick **Allow multiple** if editors may add more than one item.
+3. Add a property that uses the data type to a document type.
 
-1. In Umbraco create a datatype and choose OEmbed Picker as your property editor
-2. If you want to allow embedding of multiple items check the box "Allow Multiple"
-3. Add a property to your documenttype using the newly created datatype
+In a view:
 
-### Templates/Views
+```cshtml
+@using Dawoe.OEmbedPickerPropertyEditor.Core.Models
 
-The package comes with a property value convertor for easy use in your views. The property editor returns a object containing the following properties 
+@Model.Value<OEmbedItem>("propAlias")?.EmbedCode
 
-- Url : The url of the embedded item
-- EmbedCode : the embed code 
-- Width : the width set by the editor
-- Height : the height set by the editor
-
-For a single embed :
-
-```
-@using Dawoe.OEmbedPickerPropertyEditor.Core.Models;
-@Model.Value<OEmbedItem>("propalias").EmbedCode
-```
-
-For multiple embeds : 
-
-```
-@using Dawoe.OEmbedPickerPropertyEditor.Core.Models;
-@foreach(var item in Model.Value<IEnumerable<OEmbedItem>>("propalias")) 
+@foreach (var item in Model.Value<IEnumerable<OEmbedItem>>("multiAlias"))
 {
     <div>@item.EmbedCode</div>
 }
 ```
 
-When you only need the source url of the iframe in the embed code you can do the following
+## Documentation
 
-```
-@using Dawoe.OEmbedPickerPropertyEditor.Core.Models
-@using Dawoe.OEmbedPickerPropertyEditor.Core.Extensions
+See the [documentation](docs/README.md):
 
-@Model.Value<OEmbedItem>("propAlias").GetEmbedSrc()
-```
+- [Getting started](docs/getting-started.md)
+- [Configuration](docs/configuration.md)
+- [Rendering in views](docs/rendering.md)
+- [Delivery API](docs/delivery-api.md)
+- [Upgrading](docs/upgrading.md)
 
 ## Changelog
+
+### 18.0.0
+
+- Support for Umbraco 18
+- Behaviour changes in reading stored values and in the backoffice editor, see [Upgrading](docs/upgrading.md)
 
 ### 16.0.0
 
@@ -156,13 +138,11 @@ When you only need the source url of the iframe in the embed code you can do the
 
 - Initial release
 
-## Setting up a test site
+## Development
 
-The repository only contains the package code and not test website. However a test site can be set up by running the script SetupTestSite.ps1 from the Utilities folder.
-
-For starting the test site you can run StartTestSite.ps1
-
-To deploy new changes made in the source code you can run UpdateTestSite.ps1.
+The repository follows a `src/code`, `src/test` and `test-sites` layout, with a test site that has a committed
+scenario database. See [CLAUDE.md](CLAUDE.md) for the build, test and release commands. `develop` is the integration
+branch; a push to it publishes a pre-release to MyGet. Releases are published to nuget.org from `master`.
 
 ## Contact
 

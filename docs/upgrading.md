@@ -1,10 +1,31 @@
 # Upgrading
 
+## From an older major version
+
+Each major version of the package fits the Umbraco major with the same number (see
+[Which version do I need?](README.md#which-version-do-i-need)). Upgrade Umbraco first, then the package.
+
+When a site comes from a version before 16.0.1, a migration runs automatically on the first start after the upgrade:
+it changes the backoffice UI alias of existing OEmbed Picker data types to `Dawoe.OEmbedPickerPropertyEditor.Ui`.
+Nothing needs to be done by hand, and stored content is not changed.
+
 ## Next version
 
 Behaviour changes when reading stored values:
 
 - `HasValue()` is now `false` for an empty property (no value, an empty or whitespace string, or an empty list `[]`).
+  See [Rendering in views](rendering.md#hasvalue) for what it does not cover.
 - Stored JSON that cannot be read is now logged as a warning; the value is `null` (an empty list when multiple items are allowed).
 - `width` and `height` are read leniently: `null` reads as `0`, and numeric strings such as `"560"` are accepted.
 - `GetEmbedSrc()` returns the `src` of the first iframe in the embed code.
+
+Behaviour changes in the backoffice editor:
+
+- The same URL can be picked more than once. Each picked item is kept apart, so sorting, editing and removing one item
+  never touches another item with the same URL.
+- Previews are shown in a sandboxed iframe (`sandbox="allow-scripts"`, never `allow-same-origin`), so the stored markup
+  cannot reach the backoffice. An embed without an iframe, such as a script-only widget, shows a plain card with the
+  provider's host instead of a preview.
+- A mandatory property now blocks saving when no item is picked, and shows Umbraco's standard validation message.
+- An empty property stores nothing. Emptying the picker no longer saves an empty list, so `HasValue()` is `false`
+  for it.
