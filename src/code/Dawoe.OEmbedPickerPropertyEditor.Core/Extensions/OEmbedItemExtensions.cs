@@ -12,7 +12,7 @@ namespace Dawoe.OEmbedPickerPropertyEditor.Core.Extensions
     /// </summary>
     public static class OEmbedItemExtensions
     {
-        private static readonly Regex ExtractSrcRegex = new Regex("<iframe ?.* src=\"([^\"]+)\" ?.*>", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex ExtractSrcRegex = new Regex(@"<iframe\b[^>]*?\ssrc\s*=\s*(?:""([^""]*)""|'([^']*)')", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         /// <summary>
         /// Extracts the value of the src attribute of the iframe of the embed code.
@@ -30,7 +30,7 @@ namespace Dawoe.OEmbedPickerPropertyEditor.Core.Extensions
 
             var srcMatch = ExtractSrcRegex.Match(embedCode.ToString());
 
-            return srcMatch.Success ? srcMatch.Groups[1].Value : string.Empty;
+            return srcMatch.Success ? (srcMatch.Groups[1].Success ? srcMatch.Groups[1].Value : srcMatch.Groups[2].Value) : string.Empty;
         }
     }
 }
