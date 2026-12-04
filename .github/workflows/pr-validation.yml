@@ -3,48 +3,59 @@ name: PR validation
 on:
   pull_request:
     branches:
-    - develop
+      - develop
+
+permissions:
+  contents: read
+
+env:
+  BUILD_CONFIG: 'Release'
+  NuGetDirectory: ${{ github.workspace }}/nuget
+
+defaults:
+  run:
+    shell: pwsh
 
 jobs:
   build:
-    permissions:
-      pull-requests: write
-      contents: read
-    env:
-        BUILD_CONFIG: 'Release'
-  
     runs-on: ubuntu-latest
-    
+
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '24.13.x'
+          node-version: '24.23.0'
 
       - name: Setup dotnet
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.x'
-      
+
       - name: NPM install
-        run:  npm ci
-        working-directory: src/Dawoe.OEmbedPickerPropertyEditor.UI.Client
+        run: npm ci
+        working-directory: src/code/Dawoe.OEmbedPickerPropertyEditor.UI.Client
 
       - name: NPM build
-        run:  npm run build
-        working-directory: src/Dawoe.OEmbedPickerPropertyEditor.UI.Client    
-        
+        run: npm run build
+        working-directory: src/code/Dawoe.OEmbedPickerPropertyEditor.UI.Client
+
       - name: Restore
-        run: dotnet restore 
+        run: dotnet restore
         working-directory: src/
-      
+
       - name: Build
         run: dotnet build -c ${{ env.BUILD_CONFIG }} --no-restore
         working-directory: src/
-      
+
       - name: Test
         run: dotnet test -c ${{ env.BUILD_CONFIG }} --no-restore --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura
         working-directory: src/
-     
 
- 
+      # No --no-build: pack at solution level fails with NETSDK1085 (a referenced project invokes Build).
+      # The earlier Release build makes this an incremental no-op rebuild; the client build still runs first.
+      - name: Pack
+        run: dotnet pack -c ${{ env.BUILD_CONFIG }} --no-restore --output ${{ env.NuGetDirectory }}
+        working-directory: src/
+
+      - name: Check package content
+        run: ./.github/scripts/check-package.ps1 -PackageDirectory "${{ env.NuGetDirectory }}"

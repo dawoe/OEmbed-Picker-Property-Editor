@@ -1,14 +1,14 @@
-# This workflow will build a .NET project
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
-
 name: Nuget Release
 
 on:
-  workflow_dispatch:  
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   BUILD_CONFIG: 'Release'
-  NuGetDirectory: ${{ github.workspace}}/nuget
+  NuGetDirectory: ${{ github.workspace }}/nuget
 
 defaults:
   run:
@@ -16,44 +16,49 @@ defaults:
 
 jobs:
   build:
-   
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/master'
+
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '24.13.x'      
+          node-version: '24.23.0'
 
       - name: Setup dotnet
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.x'
-          
+
       - name: NPM install
-        run:  npm ci
-        working-directory: src/Dawoe.OEmbedPickerPropertyEditor.UI.Client
+        run: npm ci
+        working-directory: src/code/Dawoe.OEmbedPickerPropertyEditor.UI.Client
 
       - name: NPM build
-        run:  npm run build
-        working-directory: src/Dawoe.OEmbedPickerPropertyEditor.UI.Client           
-      
+        run: npm run build
+        working-directory: src/code/Dawoe.OEmbedPickerPropertyEditor.UI.Client
+
       - name: Restore
-        run: dotnet restore 
+        run: dotnet restore
         working-directory: src/
-      
+
       - name: Build
         run: dotnet build -c ${{ env.BUILD_CONFIG }} --no-restore
         working-directory: src/
-      
+
       - name: Test
         run: dotnet test -c ${{ env.BUILD_CONFIG }} --no-restore --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura
         working-directory: src/
-                         
+
+      # No --no-build: pack at solution level fails with NETSDK1085 (a referenced project invokes Build).
+      # The earlier Release build makes this an incremental no-op rebuild; the client build still runs first.
       - name: Pack
-        run: dotnet pack -c ${{ env.BUILD_CONFIG }} --no-restore --no-build --output ${{ env.NuGetDirectory }}
+        run: dotnet pack -c ${{ env.BUILD_CONFIG }} --no-restore --output ${{ env.NuGetDirectory }}
         working-directory: src/
-        
+
+      - name: Check package content
+        run: ./.github/scripts/check-package.ps1 -PackageDirectory "${{ env.NuGetDirectory }}"
+
       - name: Artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -70,9 +75,9 @@ jobs:
         with:
           name: nuget
           path: ${{ env.NuGetDirectory }}
-     
+
       - name: Setup .NET Core
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.x'
 
@@ -83,4 +88,4 @@ jobs:
         run: |
           foreach($file in (Get-ChildItem "${{ env.NuGetDirectory }}" -Recurse -Include *.nupkg)) {
               dotnet nuget push $file --api-key "${{ secrets.NUGET_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
-          }               
+          }
