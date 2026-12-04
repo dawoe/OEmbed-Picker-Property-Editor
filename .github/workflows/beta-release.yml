@@ -92,4 +92,5 @@ jobs:
         run: |
           foreach($file in (Get-ChildItem "${{ env.NuGetDirectory }}" -Recurse -Include *.nupkg)) {
               dotnet nuget push $file --api-key "${{ secrets.MYGET_API_KEY }}" --source https://www.myget.org/F/dawoe-umbraco/api/v3/index.json --skip-duplicate
+              if ($LASTEXITCODE -ne 0) { throw "Push failed for $file" }
           }
