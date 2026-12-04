@@ -12,6 +12,7 @@ import { randomUUID } from 'crypto';
 const SEEDED_DOCUMENT = 'OEmbed Test';
 const OWN_DOCUMENT = 'OEmbed E2E editor';
 const DUPLICATES_DOCUMENT = 'OEmbed E2E duplicates';
+const REQUIRED_DOCUMENT = 'OEmbed E2E required';
 const DOCUMENT_TYPE = 'OEmbed Test Page';
 
 const video = (name: string) => `https://videos.example.test/${name}`;
@@ -23,7 +24,7 @@ const fakeVideo = (name: string, width = 560, height = 315) => ({
   preview: `<iframe width="${width}" height="${height}" srcdoc="&lt;p&gt;fake video ${name}&lt;/p&gt;" src="https://player.example.test/${name}" title="Fake ${name}"></iframe>`,
 });
 
-// The seeded script-only value. requiredEmbed is mandatory, so a document without it cannot be saved.
+// The seeded script-only value. requiredEmbed is mandatory, so a document without it cannot be published.
 const requiredEmbed = [
   {
     url: 'https://social.example.test/post/1',
@@ -51,8 +52,16 @@ async function openDocument(page: Page, id: string): Promise<void> {
   await expect(property(page, 'multipleEmbed').locator('dawoe-input-oembed')).toBeVisible({ timeout: 30_000 });
 }
 
-/** Creates an oEmbedTestPage document with this multipleEmbed value and requiredEmbed filled; returns its id. */
-async function createDocument(umbracoApi: ApiHelpers, name: string, multipleEmbed: unknown[]): Promise<string> {
+/**
+ * Creates an unpublished oEmbedTestPage document with this multipleEmbed value and, unless `required` is null,
+ * requiredEmbed filled; returns its id. The Management API saves a document with an empty mandatory property.
+ */
+async function createDocument(
+  umbracoApi: ApiHelpers,
+  name: string,
+  multipleEmbed: unknown[],
+  required: unknown[] | null = requiredEmbed,
+): Promise<string> {
   await umbracoApi.document.ensureNameNotExists(name);
   const documentType = await umbracoApi.documentType.getByName(DOCUMENT_TYPE);
   const value = (alias: string, items: unknown) => ({ alias, value: items, culture: null, segment: null });
@@ -62,7 +71,7 @@ async function createDocument(umbracoApi: ApiHelpers, name: string, multipleEmbe
     documentType: { id: documentType.id },
     template: null,
     variants: [{ culture: null, segment: null, name }],
-    values: [value('multipleEmbed', multipleEmbed), value('requiredEmbed', requiredEmbed)],
+    values: [value('multipleEmbed', multipleEmbed), ...(required ? [value('requiredEmbed', required)] : [])],
   });
   expect(id).toBeTruthy();
   return id;
@@ -137,6 +146,16 @@ async function dragCardOnto(page: Page, source: Locator, target: Locator): Promi
     expect((await shownUrls(page)).indexOf(sourceUrl), 'drag did not move the card').toBe(targetIndex);
   }).toPass({ timeout: 10_000, intervals: [50] });
   await page.mouse.up();
+}
+
+/** The validity state the property's picker element reports (it is a form control), or undefined if it has none. */
+async function validity(page: Page, alias: string): Promise<Partial<ValidityState> | undefined> {
+  return property(page, alias)
+    .locator('dawoe-oembed-picker')
+    .evaluate((el) => {
+      const state = (el as HTMLElement & { validity?: ValidityState }).validity;
+      return state ? { valid: state.valid, valueMissing: !!state.valueMissing } : undefined;
+    });
 }
 
 /** The stored multipleEmbed value, read through the Management API. */
@@ -288,5 +307,39 @@ test.describe('own document with duplicate urls', () => {
     await page.reload();
     await expect(cards(page, 'multipleEmbed')).toHaveCount(1);
     await expect.poll(shownWidths).toEqual(['560']);
+  });
+});
+
+test.describe('own document without the required value', () => {
+  let documentId: string;
+
+  test.beforeEach(async ({ umbracoApi, page }) => {
+    documentId = await createDocument(umbracoApi, REQUIRED_DOCUMENT, [fakeVideo('one')], null);
+    await openDocument(page, documentId);
+    await expect(addButton(page, 'requiredEmbed')).toBeVisible();
+    await expect(cards(page, 'requiredEmbed')).toHaveCount(0);
+  });
+
+  test.afterEach(async ({ umbracoApi }) => {
+    await umbracoApi.document.ensureNameNotExists(REQUIRED_DOCUMENT);
+  });
+
+  test('required_empty_property_shows_message', async ({ page, umbracoApi }) => {
+    // The editor itself (not only the server) knows the mandatory property is missing its value.
+    await expect.poll(() => validity(page, 'requiredEmbed')).toMatchObject({ valid: false, valueMissing: true });
+    await expect.poll(() => validity(page, 'multipleEmbed')).toMatchObject({ valid: true });
+
+    await page.getByTestId('workspace-action:Umb.WorkspaceAction.Document.SaveAndPublish').click();
+
+    // Umbraco's own required UI, checked without depending on the backoffice language: the property layout is
+    // marked invalid and its validation message (the property editor's message, shown under the editor) is filled.
+    const layout = property(page, 'requiredEmbed').locator('umb-property-layout');
+    await expect(layout).toHaveAttribute('invalid', '');
+    await expect(layout.locator('umb-form-validation-message #messages')).toHaveText(/\S/);
+    // The other properties are valid.
+    await expect(property(page, 'multipleEmbed').locator('umb-form-validation-message #messages')).not.toHaveText(/\S/);
+
+    // Nothing was published.
+    expect(await umbracoApi.document.isDocumentPublished(documentId)).toBe(false);
   });
 });

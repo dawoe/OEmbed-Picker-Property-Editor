@@ -11,10 +11,10 @@ export function previewMode(preview: string | undefined): PreviewMode {
 	return preview && iframeTag.test(preview) ? 'frame' : 'card';
 }
 
-/** The host of the URL, or the input itself when it is not a URL. */
+/** The host of the URL, or the input itself when it is not a URL or has no host (such as `mailto:`). */
 export function providerHost(url: string): string {
 	try {
-		return new URL(url).host;
+		return new URL(url).host || url;
 	} catch {
 		return url;
 	}

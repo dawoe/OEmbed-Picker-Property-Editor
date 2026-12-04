@@ -21,6 +21,14 @@ describe('previewMode', () => {
 		expect(previewMode(scriptOnly)).toBe('card');
 	});
 
+	it('previewMode_Unclosed_Iframe_Is_Frame', () => {
+		expect(previewMode('<iframe')).toBe('frame');
+	});
+
+	it('previewMode_Word_Iframe_Without_Tag_Is_Card', () => {
+		expect(previewMode('<p>iframe</p>')).toBe('card');
+	});
+
 	it('previewMode_Empty_Is_Card', () => {
 		expect(previewMode('')).toBe('card');
 		expect(previewMode(undefined)).toBe('card');
@@ -34,6 +42,11 @@ describe('providerHost', () => {
 
 	it('providerHost_Invalid_Url_Returns_Input', () => {
 		expect(providerHost('not a url')).toBe('not a url');
+	});
+
+	it('providerHost_No_Host_Returns_Input', () => {
+		expect(providerHost('javascript:alert(1)')).toBe('javascript:alert(1)');
+		expect(providerHost('mailto:someone@example.test')).toBe('mailto:someone@example.test');
 	});
 });
 
