@@ -9,9 +9,6 @@
     "preview": "vite preview",
     "test": "vitest run"
   },
-  "dependencies": {
-    "lit": "^3.3.3"
-  },
   "devDependencies": {
     "@umbraco-cms/backoffice": "~18.3.2",
     "typescript": "^6.0.3",
