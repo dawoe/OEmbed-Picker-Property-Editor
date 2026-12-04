@@ -28,8 +28,8 @@ the backoffice. It has the value converter and the `OEmbedItem` model, but not t
 
 ## 3. Add a property
 
-Add a property that uses the data type to a document type. Make it mandatory if an item is required: saving without
-an item is then blocked with a validation message.
+Add a property that uses the data type to a document type. Make it mandatory if an item is required: publishing without
+an item is then blocked with a validation message. Save shows the message and still saves.
 
 ## 4. Render it
 

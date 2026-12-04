@@ -9,7 +9,7 @@ When a site comes from a version before 16.0.1, a migration runs automatically o
 it changes the backoffice UI alias of existing OEmbed Picker data types to `Dawoe.OEmbedPickerPropertyEditor.Ui`.
 Nothing needs to be done by hand, and stored content is not changed.
 
-## Next version
+## 18.1.0
 
 Behaviour changes when reading stored values:
 
@@ -26,6 +26,7 @@ Behaviour changes in the backoffice editor:
 - Previews are shown in a sandboxed iframe (`sandbox="allow-scripts"`, never `allow-same-origin`), so the stored markup
   cannot reach the backoffice. An embed without an iframe, such as a script-only widget, shows a plain card with the
   provider's host instead of a preview.
-- A mandatory property now blocks saving when no item is picked, and shows Umbraco's standard validation message.
+- A mandatory property now blocks publishing when no item is picked. Save shows Umbraco's standard validation message
+  and still saves; Save and Publish is blocked.
 - An empty property stores nothing. Emptying the picker no longer saves an empty list, so `HasValue()` is `false`
   for it.

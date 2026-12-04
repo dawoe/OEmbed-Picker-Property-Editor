@@ -48,7 +48,7 @@ See the [documentation](docs/README.md):
 
 ## Changelog
 
-### 18.0.0
+### 18.1.0
 
 - Support for Umbraco 18
 - Behaviour changes in reading stored values and in the backoffice editor, see [Upgrading](docs/upgrading.md)

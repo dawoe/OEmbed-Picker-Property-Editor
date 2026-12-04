@@ -45,7 +45,7 @@ Branches:
 - `src/code/Dawoe.OEmbedPickerPropertyEditor.UI.Client/`: the backoffice client (TypeScript, Lit, Vite, Vitest). Pure
   logic with unit tests: `value.ts` (parse and store; an empty property stores nothing), `items.ts` (keyed items, so
   the same URL can be picked twice), `preview.ts` (sandboxed iframe or card). The elements are
-  `dawoe-oembed-picker.ts` (property editor, mandatory validation) and `dawoe-input-oembed.ts` (the picker). The
+  `dawoe-oembed-picker.ts` (property editor, mandatory validation: blocks publishing, Save still saves) and `dawoe-input-oembed.ts` (the picker). The
   manifest is `public/umbraco-package.json`; its `version` must equal `VersionPrefix`
 - `src/test/Dawoe.OEmbedPickerPropertyEditor.Core.Tests/`: NUnit + Moq unit tests
 - `src/test/Dawoe.OEmbedPickerPropertyEditor.Integration.Tests/`: Umbraco integration tests (boot on SQLite)
@@ -161,9 +161,9 @@ git checkout -- test-sites/Website-V18/appsettings.json test-sites/Website-V18/u
 rm -f test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db-wal test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db-shm
 ```
 
-After the `git checkout --` of the database, also delete the `Umbraco.sqlite.db-wal` and `-shm` leftovers, as above:
-a stale WAL next to a restored database is replayed into it, so the restored file would not be the committed one. Only commit the database deliberately (after a rebuild),
-and `git add` it by exact path.
+Delete the -wal and -shm files after the checkout: a stale WAL next to a restored database is replayed into it, so
+the restored file would no longer be the committed one. Only commit the database deliberately (after a rebuild), and
+`git add` it by exact path.
 
 ### Rebuilding the scenario database
 

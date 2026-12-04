@@ -50,3 +50,4 @@ Invoke-Case 'superpowers folder not checked' @{ 'docs/superpowers/s.md' = "[x](n
 
 if ($failures -gt 0) { Write-Host "$failures case(s) failed"; exit 1 }
 Write-Host 'All cases passed'
+exit 0

@@ -43,10 +43,10 @@ Render multiple items:
 
 ## Documentation
 
-- [Getting started](https://github.com/dawoe/OEmbed-Picker-Property-Editor/blob/develop/docs/getting-started.md)
-- [Configuration](https://github.com/dawoe/OEmbed-Picker-Property-Editor/blob/develop/docs/configuration.md)
-- [Rendering in views](https://github.com/dawoe/OEmbed-Picker-Property-Editor/blob/develop/docs/rendering.md)
-- [Delivery API](https://github.com/dawoe/OEmbed-Picker-Property-Editor/blob/develop/docs/delivery-api.md)
-- [Upgrading](https://github.com/dawoe/OEmbed-Picker-Property-Editor/blob/develop/docs/upgrading.md)
+- [Getting started](https://github.com/dawoe/OEmbed-Picker-Property-Editor/blob/master/docs/getting-started.md)
+- [Configuration](https://github.com/dawoe/OEmbed-Picker-Property-Editor/blob/master/docs/configuration.md)
+- [Rendering in views](https://github.com/dawoe/OEmbed-Picker-Property-Editor/blob/master/docs/rendering.md)
+- [Delivery API](https://github.com/dawoe/OEmbed-Picker-Property-Editor/blob/master/docs/delivery-api.md)
+- [Upgrading](https://github.com/dawoe/OEmbed-Picker-Property-Editor/blob/master/docs/upgrading.md)
 
 Source code, issues and releases: <https://github.com/dawoe/OEmbed-Picker-Property-Editor>
