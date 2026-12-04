@@ -58,6 +58,8 @@ try {
   const api = new ApiHelpers(page);
   await api.isLoginStateValid();
 
+  // The seed is not idempotent: a run that failed halfway leaves part of the scenario behind.
+  // On a failed run, stop the site, delete the database (umbraco/Data/Umbraco.sqlite.db*) and start over.
   if (await api.document.doesNameExist(documentName)) {
     throw new Error(`"${documentName}" already exists: seed only runs against a fresh database.`);
   }
@@ -65,27 +67,28 @@ try {
   // The Starter Kit installs its content unpublished. Publish it, so "OEmbed Test" is not the first
   // published root node (Umbraco serves that one at "/") and gets the URL /oembed-test/.
   const home = await api.document.getByName('Home');
-  if (home) {
-    const response = await api.put(`${api.baseUrl}/umbraco/management/api/v1/document/${home.id}/publish-with-descendants`, {
-      includeUnpublishedDescendants: true,
-      cultures: [],
-    });
-    if (!response.ok()) {
-      throw new Error(`Publishing the Starter Kit content answered ${response.status()}: ${await response.text()}`);
+  if (!home) {
+    throw new Error('No "Home" document: the Starter Kit content is missing, so "OEmbed Test" would be served at "/".');
+  }
+  const response = await api.put(`${api.baseUrl}/umbraco/management/api/v1/document/${home.id}/publish-with-descendants`, {
+    includeUnpublishedDescendants: true,
+    cultures: [],
+  });
+  if (!response.ok()) {
+    throw new Error(`Publishing the Starter Kit content answered ${response.status()}: ${await response.text()}`);
+  }
+  const { taskId } = await response.json();
+  for (let attempt = 0; ; attempt++) {
+    const result = await api.get(
+      `${api.baseUrl}/umbraco/management/api/v1/document/${home.id}/publish-with-descendants/result/${taskId}`,
+    );
+    if (result.ok() && (await result.json()).isComplete) {
+      break;
     }
-    const { taskId } = await response.json();
-    for (let attempt = 0; ; attempt++) {
-      const result = await api.get(
-        `${api.baseUrl}/umbraco/management/api/v1/document/${home.id}/publish-with-descendants/result/${taskId}`,
-      );
-      if (result.ok() && (await result.json()).isComplete) {
-        break;
-      }
-      if (attempt >= 60) {
-        throw new Error(`Publishing the Starter Kit content did not finish (last answer ${result.status()}).`);
-      }
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+    if (attempt >= 60) {
+      throw new Error(`Publishing the Starter Kit content did not finish (last answer ${result.status()}).`);
     }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
 
   // The helper types every configuration value as a string; allowMultiple is a boolean.
@@ -158,7 +161,13 @@ try {
     throw new Error(`Publishing "${documentName}" answered ${publishStatus}.`);
   }
 
-  console.log(`Seeded "${documentName}" (${documentId}) at ${await api.document.getDocumentUrl(documentId)}`);
+  // The tests and the front-end template expect this URL; anything else means the content tree is not as expected.
+  const documentUrl = await api.document.getDocumentUrl(documentId);
+  if (documentUrl !== '/oembed-test/') {
+    throw new Error(`"${documentName}" is served at "${documentUrl}", expected "/oembed-test/".`);
+  }
+
+  console.log(`Seeded "${documentName}" (${documentId}) at ${documentUrl}`);
 } finally {
   await browser.close();
 }

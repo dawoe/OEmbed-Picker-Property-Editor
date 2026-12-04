@@ -63,3 +63,68 @@ jobs:
 
       - name: Check package content
         run: ./.github/scripts/check-package.ps1 -PackageDirectory "${{ env.NuGetDirectory }}"
+
+      # E2E against the committed scenario database of test-sites/Website-V18 (unattended install is a no-op).
+      # The site is part of the solution, so the Release build above has built it with the client.
+      - name: E2E install dependencies
+        run: npm ci
+        working-directory: src/test/Dawoe.OEmbedPickerPropertyEditor.E2E
+
+      - name: E2E install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: src/test/Dawoe.OEmbedPickerPropertyEditor.E2E
+
+      # Kestrel needs a certificate for the https endpoint. On Linux the dev cert cannot be
+      # trusted, so it is only created; Playwright uses ignoreHTTPSErrors and curl uses -k.
+      - name: Create dev certificate
+        run: dotnet dev-certs https
+
+      - name: Start test site
+        shell: bash
+        run: |
+          nohup dotnet run --no-build -c ${{ env.BUILD_CONFIG }} --launch-profile Website-V18 > "$RUNNER_TEMP/site.log" 2>&1 &
+        working-directory: test-sites/Website-V18
+
+      # A 200 is not enough: while Umbraco upgrades or runs package migrations the status answers 200 with
+      # "Upgrading". The tests need "Run".
+      - name: Wait for test site
+        shell: bash
+        run: |
+          for i in $(seq 1 60); do
+            if curl -ksf https://localhost:44350/umbraco/management/api/v1/server/status | grep -q '"serverStatus":"Run"'; then
+              echo "Site is up after $((i * 2)) seconds"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Site did not reach serverStatus Run within 2 minutes. Site log follows."
+          cat "$RUNNER_TEMP/site.log"
+          exit 1
+
+      - name: E2E tests
+        run: npm run test:e2e
+        working-directory: src/test/Dawoe.OEmbedPickerPropertyEditor.E2E
+        env:
+          UMBRACO_URL: https://localhost:44350
+          UMBRACO_USER_LOGIN: admin@example.com
+          UMBRACO_USER_PASSWORD: '1234567890'
+
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            src/test/Dawoe.OEmbedPickerPropertyEditor.E2E/test-results
+            src/test/Dawoe.OEmbedPickerPropertyEditor.E2E/playwright-report
+
+      - name: Upload site log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-log
+          if-no-files-found: ignore
+          retention-days: 14
+          path: ${{ runner.temp }}/site.log

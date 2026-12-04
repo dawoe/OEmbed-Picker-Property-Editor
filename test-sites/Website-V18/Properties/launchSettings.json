@@ -8,7 +8,7 @@
       "applicationUrl": "https://localhost:44350;http://localhost:24709",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "ConnectionStrings__umbracoDbDSN": "Data Source=|DataDirectory|/Umbraco.sqlite.db;Cache=Shared;Foreign Keys=True;Pooling=True",
+        "ConnectionStrings__umbracoDbDSN": "Data Source=|DataDirectory|/Umbraco.sqlite.db;Foreign Keys=True;Pooling=True",
         "ConnectionStrings__umbracoDbDSN_ProviderName": "Microsoft.Data.Sqlite",
         "Umbraco__CMS__Unattended__InstallUnattended": "true",
         "Umbraco__CMS__Unattended__UnattendedUserName": "Test Admin",
