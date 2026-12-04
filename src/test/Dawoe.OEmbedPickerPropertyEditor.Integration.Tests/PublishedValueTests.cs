@@ -49,6 +49,7 @@ internal sealed class PublishedValueTests : UmbracoIntegrationTest
 
     private Guid _filledKey;
     private Guid _emptyKey;
+    private Guid _unsetKey;
 
     private IPublishedContentCache PublishedContentCache => GetRequiredService<IPublishedContentCache>();
 
@@ -102,6 +103,9 @@ internal sealed class PublishedValueTests : UmbracoIntegrationTest
 
         // Empty: single never set, multiple holds the empty array the editor stores after removing all items.
         _emptyKey = CreatePublishedContent(contentType, "Empty", content => content.SetValue(MultipleAlias, "[]"));
+
+        // Unset: neither property ever set, so both sources are null.
+        _unsetKey = CreatePublishedContent(contentType, "Unset", _ => { });
     }
 
     [Test]
@@ -177,9 +181,18 @@ internal sealed class PublishedValueTests : UmbracoIntegrationTest
     }
 
     [Test]
-    public async Task DeliveryApi_Empty_Multiple_Is_Empty_Array()
+    public async Task DeliveryApi_Empty_Single_Is_Null()
     {
         var content = await GetPublishedContent(_emptyKey);
+
+        Assert.That(content.GetProperty(SingleAlias)!.GetDeliveryApiValue(false), Is.Null);
+    }
+
+    [TestCase("Empty", Description = "multiple stored as []")]
+    [TestCase("Unset", Description = "multiple never set")]
+    public async Task DeliveryApi_Empty_Multiple_Is_Empty_Array(string document)
+    {
+        var content = await GetPublishedContent(document == "Empty" ? _emptyKey : _unsetKey);
 
         var value = content.GetProperty(MultipleAlias)!.GetDeliveryApiValue(false);
 
@@ -216,12 +229,10 @@ internal sealed class PublishedValueTests : UmbracoIntegrationTest
         setValues(content);
 
         var saved = contentService.Save(content);
+        Assert.That(saved.Success, Is.True, $"Saving {name} failed: {saved.Result}");
+
         var published = contentService.Publish(content, ["*"]);
-        Assert.Multiple(() =>
-        {
-            Assert.That(saved.Success, Is.True, $"Saving {name} failed.");
-            Assert.That(published.Success, Is.True, $"Publishing {name} failed: {published.Result}");
-        });
+        Assert.That(published.Success, Is.True, $"Publishing {name} failed: {published.Result}");
 
         return content.Key;
     }
