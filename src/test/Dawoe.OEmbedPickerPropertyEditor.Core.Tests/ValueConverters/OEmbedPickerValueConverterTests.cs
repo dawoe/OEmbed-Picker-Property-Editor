@@ -144,7 +144,7 @@ public class OEmbedPickerValueConverterTests
             x => x.Log(
                 LogLevel.Warning,
                 It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("embed")),
+                It.Is<It.IsAnyType>((state, _) => state != null && state.ToString()!.Contains("embed")),
                 It.IsAny<Exception?>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             Times.Once);
