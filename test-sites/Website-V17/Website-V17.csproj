@@ -3,19 +3,20 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
     <CompressionEnabled>false</CompressionEnabled>
     <!-- Disable compression. E.g. for umbraco backoffice files. These files should be precompressed by node and not let dotnet handle it -->
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Umbraco.Cms" Version="18.0.0" />
-    <PackageReference Include="Umbraco.TheStarterKit" Version="18.0.0" />
-	<PackageReference Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="18.0.0" />
-	<PackageReference Include="Bergmania.OpenStreetMap" Version="8.1.1" />
+    <PackageReference Include="Umbraco.Cms" Version="17.0.1" />
+    <PackageReference Include="Umbraco.TheStarterKit" Version="17.0.0" />
+	<PackageReference Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="17.0.1" />
+	<PackageReference Include="Bergmania.OpenStreetMap" Version="7.0.0" />
   </ItemGroup>
   <ItemGroup>
     <!-- Opt-in to app-local ICU to ensure consistent globalization APIs across different platforms -->
     <PackageReference Include="Microsoft.ICU.ICU4C.Runtime" Version="72.1.0.3" />
-    <ProjectReference Include="..\..\src\Dawoe.OEmbedPickerPropertyEditor\Dawoe.OEmbedPickerPropertyEditor.csproj" />
+    <ProjectReference Include="..\..\src\code\Dawoe.OEmbedPickerPropertyEditor\Dawoe.OEmbedPickerPropertyEditor.csproj" />
     <RuntimeHostConfigurationOption Include="System.Globalization.AppLocalIcu" Value="72.1.0.3" Condition="$(RuntimeIdentifier.StartsWith('linux')) or $(RuntimeIdentifier.StartsWith('win')) or ('$(RuntimeIdentifier)' == '' and !$([MSBuild]::IsOSPlatform('osx')))" />
   </ItemGroup>
   <PropertyGroup>

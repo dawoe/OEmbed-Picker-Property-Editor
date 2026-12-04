@@ -44,3 +44,11 @@ dist/
 node_modules/
 
 .vs/
+src/code/Dawoe.OEmbedPickerPropertyEditor.UI/wwwroot/App_Plugins/
+test-sites/*/umbraco/Data/TEMP/
+test-sites/*/umbraco/Logs/
+test-sites/*/wwwroot/media/
+src/test/*/umbraco/
+**/test-results/
+**/playwright-report/
+src/test/*E2E/.auth/

@@ -3,7 +3,7 @@
   
 
   <ItemGroup>
-    <AdditionalFiles Include="..\stylecop.json" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)stylecop.json" />
   </ItemGroup>
 
 
@@ -27,7 +27,7 @@
 
 
   <ItemGroup>
-    <None Include="..\..\Images\icon.png">
+    <None Include="$(MSBuildThisFileDirectory)../Images/icon.png">
       <Pack>True</Pack>
       <PackagePath></PackagePath>
     </None>
