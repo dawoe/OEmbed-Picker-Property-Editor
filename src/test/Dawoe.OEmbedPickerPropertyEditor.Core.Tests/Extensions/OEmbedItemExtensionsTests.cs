@@ -46,5 +46,11 @@ public class OEmbedItemExtensionsTests
     public void Empty_Preview_Returns_Empty(string? preview) =>
         Assert.That(Item(preview!).GetEmbedSrc(), Is.Empty);
 
+    [TestCase("<iframe srcdoc=\"&lt;p&gt;fake&lt;/p&gt;\" src=\"https://player.example.test/one\"></iframe>", "https://player.example.test/one")]
+    [TestCase("<iframe data-src=\"https://lazy.example.test/x\" src=\"https://player.example.test/y\"></iframe>", "https://player.example.test/y")]
+    [TestCase("<IFRAME SRC='https://player.example.test/upper'></IFRAME>", "https://player.example.test/upper")]
+    public void Regression_Cases_Return_Expected_Src(string preview, string expected) =>
+        Assert.That(Item(preview).GetEmbedSrc(), Is.EqualTo(expected));
+
     private static OEmbedItem Item(string preview) => new() { Preview = preview };
 }

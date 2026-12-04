@@ -12,6 +12,7 @@ namespace Dawoe.OEmbedPickerPropertyEditor.Core.Extensions
     /// </summary>
     public static class OEmbedItemExtensions
     {
+        // Known limitation: a raw '>' inside an earlier attribute value (e.g. unescaped srcdoc markup) ends the tag match.
         private static readonly Regex ExtractSrcRegex = new Regex(@"<iframe\b[^>]*?\ssrc\s*=\s*(?:""([^""]*)""|'([^']*)')", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         /// <summary>
