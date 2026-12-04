@@ -52,3 +52,6 @@ src/test/*/umbraco/
 **/test-results/
 **/playwright-report/
 src/test/*E2E/.auth/
+
+# Coverlet output
+**/coverage.cobertura.xml

@@ -8,6 +8,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Dawoe.OEmbedPickerPropertyEditor.Core.Configuration;
 using Dawoe.OEmbedPickerPropertyEditor.Core.Models;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.PropertyEditors.DeliveryApi;
@@ -19,9 +22,32 @@ namespace Dawoe.OEmbedPickerPropertyEditor.Core.ValueConverters
     /// <summary>
     /// Represents a the property value converter for the OEmbed picker.
     /// </summary>
-    public class OEmbedPickerValueConverter(IJsonSerializer jsonSerializer)
-        : PropertyValueConverterBase, IDeliveryApiPropertyValueConverter
+    public class OEmbedPickerValueConverter : PropertyValueConverterBase, IDeliveryApiPropertyValueConverter
     {
+        private readonly IJsonSerializer jsonSerializer;
+        private readonly ILogger<OEmbedPickerValueConverter> logger;
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="OEmbedPickerValueConverter"/> class.
+        /// </summary>
+        /// <param name="jsonSerializer">The JSON serializer.</param>
+        public OEmbedPickerValueConverter(IJsonSerializer jsonSerializer)
+            : this(jsonSerializer, NullLogger<OEmbedPickerValueConverter>.Instance)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="OEmbedPickerValueConverter"/> class.
+        /// </summary>
+        /// <param name="jsonSerializer">The JSON serializer.</param>
+        /// <param name="logger">The logger.</param>
+        [ActivatorUtilitiesConstructor]
+        public OEmbedPickerValueConverter(IJsonSerializer jsonSerializer, ILogger<OEmbedPickerValueConverter> logger)
+        {
+            this.jsonSerializer = jsonSerializer;
+            this.logger = logger;
+        }
+
         /// <inheritdoc />
         public override bool IsConverter(IPublishedPropertyType propertyType) =>
             propertyType.EditorAlias.InvariantEquals(Constants.DataEditorAlias);
@@ -33,7 +59,31 @@ namespace Dawoe.OEmbedPickerPropertyEditor.Core.ValueConverters
                 : typeof(OEmbedItem);
 
         /// <inheritdoc />
-        public override bool? IsValue(object value, PropertyValueLevel level) => value?.ToString() != "[]";
+        public override bool? IsValue(object value, PropertyValueLevel level)
+        {
+            if (value is null)
+            {
+                return false;
+            }
+
+            if (level == PropertyValueLevel.Source)
+            {
+                var text = value.ToString();
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    return false;
+                }
+
+                return !string.Concat(text.Where(c => !char.IsWhiteSpace(c))).Equals("[]", StringComparison.Ordinal);
+            }
+
+            if (level == PropertyValueLevel.Object && value is IEnumerable enumerable)
+            {
+                return enumerable.GetEnumerator().MoveNext();
+            }
+
+            return true;
+        }
 
         /// <inheritdoc/>
         public override PropertyCacheLevel GetPropertyCacheLevel(IPublishedPropertyType propertyType) => PropertyCacheLevel.Element;
@@ -101,16 +151,20 @@ namespace Dawoe.OEmbedPickerPropertyEditor.Core.ValueConverters
                 return isMultiple ? Enumerable.Empty<T>() : null;
             }
 
-            if (sourceString.DetectIsJson())
+            var trimmed = sourceString.TrimStart();
+
+            // Anything that looks like JSON is parsed, so truncated JSON (which DetectIsJson rejects) is still logged.
+            if (trimmed.StartsWith('[') || trimmed.StartsWith('{'))
             {
                 try
                 {
-                    var items = jsonSerializer.Deserialize<List<T>>(sourceString);
+                    var items = this.jsonSerializer.Deserialize<List<T>>(sourceString);
 
                     return isMultiple ? items : this.FirstOrDefault(items);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    this.logger.LogWarning(ex, "Could not read the OEmbed Picker value of property {PropertyAlias}.", propertyType.Alias);
                 }
             }
 

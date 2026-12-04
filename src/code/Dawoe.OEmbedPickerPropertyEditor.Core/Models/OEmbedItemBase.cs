@@ -3,6 +3,7 @@
 // </copyright>
 
 using System.Text.Json.Serialization;
+using Dawoe.OEmbedPickerPropertyEditor.Core.Serialization;
 
 namespace Dawoe.OEmbedPickerPropertyEditor.Core.Models
 {
@@ -21,12 +22,14 @@ namespace Dawoe.OEmbedPickerPropertyEditor.Core.Models
         /// Gets or sets the width.
         /// </summary>
         [JsonPropertyName("width")]
+        [JsonConverter(typeof(LenientIntJsonConverter))]
         public int Width { get; set; }
 
         /// <summary>
         /// Gets or sets the height.
         /// </summary>
         [JsonPropertyName("height")]
+        [JsonConverter(typeof(LenientIntJsonConverter))]
         public int Height { get; set; }
 
         /// <summary>
