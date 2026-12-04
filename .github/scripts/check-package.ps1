@@ -107,13 +107,20 @@ if ($packages[$uiId].WithLocalhost.Count -gt 0) {
 }
 
 # The backoffice shows the umbraco-package.json version, so it must be the version the packages are built with.
-[xml] $props = Get-Content -Raw -Path $VersionPropsPath
-$versionPrefix = @($props.Project.PropertyGroup | ForEach-Object { $_.VersionPrefix } | Where-Object { $_ }) | Select-Object -First 1
-if (-not $versionPrefix) {
-    $problems.Add("No VersionPrefix in '$VersionPropsPath'.")
+# A missing umbraco-package.json is already reported by the entry assertion above.
+$versionPrefix = $null
+if (-not (Test-Path -LiteralPath $VersionPropsPath)) {
+    $problems.Add("Version props file '$VersionPropsPath' not found.")
 }
-elseif ($packages[$uiId].PackageJsonVersion -ne $versionPrefix) {
-    $problems.Add("Package '$uiId' has umbraco-package.json version '$($packages[$uiId].PackageJsonVersion)', but VersionPrefix in '$VersionPropsPath' is '$versionPrefix'.")
+else {
+    [xml] $props = Get-Content -Raw -Path $VersionPropsPath
+    $versionPrefix = @($props.Project.PropertyGroup | ForEach-Object { $_.VersionPrefix } | Where-Object { $_ }) | Select-Object -First 1
+    if (-not $versionPrefix) {
+        $problems.Add("No VersionPrefix in '$VersionPropsPath'.")
+    }
+    elseif ($null -ne $packages[$uiId].PackageJsonVersion -and $packages[$uiId].PackageJsonVersion -ne $versionPrefix) {
+        $problems.Add("Package '$uiId' has umbraco-package.json version '$($packages[$uiId].PackageJsonVersion)', but VersionPrefix in '$VersionPropsPath' is '$versionPrefix'.")
+    }
 }
 
 if ($problems.Count -gt 0) {
@@ -125,4 +132,4 @@ if ($problems.Count -gt 0) {
 }
 
 Write-Host "All $($files.Count) packages contain the expected files: $($files.Name -join ', ')"
-Write-Host "umbraco-package.json version $($packages[$uiId].PackageJsonVersion) matches VersionPrefix $versionPrefix."
+if ($versionPrefix -and $packages[$uiId].PackageJsonVersion) { Write-Host "umbraco-package.json version $($packages[$uiId].PackageJsonVersion) matches VersionPrefix $versionPrefix." }
