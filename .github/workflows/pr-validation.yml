@@ -65,11 +65,13 @@ jobs:
       - name: Check package content
         run: ./.github/scripts/check-package.ps1 -PackageDirectory "${{ env.NuGetDirectory }}"
 
-      # Relative links and anchors in docs/, the README and the NuGet readme (the check's own tests run first).
+      # One script per step: a failing .ps1 only sets $LASTEXITCODE, and the next script's exit code would overwrite it.
+      - name: Self-test documentation link checker
+        run: ./.github/scripts/tests/check-doc-links.tests.ps1
+
+      # Relative links and anchors in docs/, the README and the NuGet readme.
       - name: Check documentation links
-        run: |
-          ./.github/scripts/tests/check-doc-links.tests.ps1
-          ./.github/scripts/check-doc-links.ps1
+        run: ./.github/scripts/check-doc-links.ps1
 
       # E2E against the committed scenario database of test-sites/Website-V18 (unattended install is a no-op).
       # The site is part of the solution, so the Release build above has built it with the client.
