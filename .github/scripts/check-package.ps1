@@ -1,9 +1,13 @@
 # Asserts that the packed NuGet packages are complete.
 # Guards against a stale --no-build manifest producing packages without the
-# assemblies or the compiled backoffice client assets.
+# assemblies or the compiled backoffice client assets, and against the
+# umbraco-package.json version drifting from the VersionPrefix of the packages.
 param(
     [Parameter(Mandatory = $true)]
-    [string] $PackageDirectory
+    [string] $PackageDirectory,
+
+    # The props file with the VersionPrefix that umbraco-package.json must match.
+    [string] $VersionPropsPath = (Join-Path $PSScriptRoot '../../src/Directory.Build.props')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,7 +50,14 @@ foreach ($file in $files) {
 
         # The client is configured at runtime: no dev-machine server URL may end up in the shipped bundle.
         $withLocalhost = @()
+        $packageJsonVersion = $null
         if ($id -eq $uiId) {
+            $packageJsonEntry = $zip.GetEntry("${clientPrefix}umbraco-package.json")
+            if ($packageJsonEntry) {
+                $r = [System.IO.StreamReader]::new($packageJsonEntry.Open())
+                try { $packageJsonVersion = ($r.ReadToEnd() | ConvertFrom-Json).version } finally { $r.Dispose() }
+            }
+
             $withLocalhost = @($zip.Entries |
                 Where-Object { $_.FullName.StartsWith($clientPrefix) -and $_.Length -gt 0 } |
                 Where-Object {
@@ -56,7 +67,7 @@ foreach ($file in $files) {
                 ForEach-Object { $_.FullName })
         }
 
-        $packages[$id] = [pscustomobject]@{ File = $file.Name; Entries = $entries; Dependencies = $dependencies; WithLocalhost = $withLocalhost }
+        $packages[$id] = [pscustomobject]@{ File = $file.Name; Entries = $entries; Dependencies = $dependencies; WithLocalhost = $withLocalhost; PackageJsonVersion = $packageJsonVersion }
     }
     finally {
         $zip.Dispose()
@@ -95,6 +106,16 @@ if ($packages[$uiId].WithLocalhost.Count -gt 0) {
     $problems.Add("Package '$uiId' has 'localhost' in the client bundle: $($packages[$uiId].WithLocalhost -join ', ')")
 }
 
+# The backoffice shows the umbraco-package.json version, so it must be the version the packages are built with.
+[xml] $props = Get-Content -Raw -Path $VersionPropsPath
+$versionPrefix = @($props.Project.PropertyGroup | ForEach-Object { $_.VersionPrefix } | Where-Object { $_ }) | Select-Object -First 1
+if (-not $versionPrefix) {
+    $problems.Add("No VersionPrefix in '$VersionPropsPath'.")
+}
+elseif ($packages[$uiId].PackageJsonVersion -ne $versionPrefix) {
+    $problems.Add("Package '$uiId' has umbraco-package.json version '$($packages[$uiId].PackageJsonVersion)', but VersionPrefix in '$VersionPropsPath' is '$versionPrefix'.")
+}
+
 if ($problems.Count -gt 0) {
     foreach ($id in $expectedIds) {
         Write-Host "Package '$id' entries:"
@@ -104,3 +125,4 @@ if ($problems.Count -gt 0) {
 }
 
 Write-Host "All $($files.Count) packages contain the expected files: $($files.Name -join ', ')"
+Write-Host "umbraco-package.json version $($packages[$uiId].PackageJsonVersion) matches VersionPrefix $versionPrefix."
