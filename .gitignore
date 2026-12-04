@@ -49,6 +49,9 @@ test-sites/*/umbraco/Data/TEMP/
 test-sites/*/umbraco/Logs/
 test-sites/*/wwwroot/media/
 src/test/*/umbraco/
+src/test/*/TEMP/
+src/test/*/appsettings-schema*.json
+src/test/*/umbraco-package-schema.json
 **/test-results/
 **/playwright-report/
 src/test/*E2E/.auth/

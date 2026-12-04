@@ -21,5 +21,6 @@
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Dawoe.OEmbedPickerPropertyEditor.Core.Tests/Dawoe.OEmbedPickerPropertyEditor.Core.Tests.csproj" />
+    <Project Path="test/Dawoe.OEmbedPickerPropertyEditor.Integration.Tests/Dawoe.OEmbedPickerPropertyEditor.Integration.Tests.csproj" />
   </Folder>
 </Solution>
