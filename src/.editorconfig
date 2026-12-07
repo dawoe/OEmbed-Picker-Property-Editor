@@ -51,6 +51,11 @@ trim_trailing_whitespace = false
 [*.{htm,html,js,jsm,ts,tsx,css,sass,scss,less,svg,vue}]
 indent_size = 2
 
+# TypeScript Files (tabs, as in the Umbraco backoffice)
+[*.ts]
+indent_style = tab
+indent_size = 2
+
 # Batch Files
 [*.{cmd,bat}]
 end_of_line = crlf

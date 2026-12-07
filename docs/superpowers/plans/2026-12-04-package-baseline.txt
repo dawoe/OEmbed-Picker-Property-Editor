@@ -1,0 +1,43 @@
+PACKAGE: Dawoe.OEmbedPickerPropertyEditor
+VERSION: 18.0.0
+DEPENDENCIES:
+  [net10.0]
+    Dawoe.OEmbedPickerPropertyEditor.Core 18.0.0
+    Dawoe.OEmbedPickerPropertyEditor.UI 18.0.0
+    Umbraco.Cms.Web.Website [18.0.0, 19.0.0)
+FILES:
+  Dawoe.OEmbedPickerPropertyEditor.nuspec
+  [Content_Types].xml
+  icon.png
+  lib/net10.0/Dawoe.OEmbedPickerPropertyEditor.dll
+
+PACKAGE: Dawoe.OEmbedPickerPropertyEditor.Core
+VERSION: 18.0.0
+DEPENDENCIES:
+  [net10.0]
+    Umbraco.Cms.Web.Website [18.0.0, 19.0.0)
+FILES:
+  Dawoe.OEmbedPickerPropertyEditor.Core.nuspec
+  [Content_Types].xml
+  icon.png
+  lib/net10.0/Dawoe.OEmbedPickerPropertyEditor.Core.dll
+
+PACKAGE: Dawoe.OEmbedPickerPropertyEditor.UI
+VERSION: 18.0.0
+DEPENDENCIES:
+  [net10.0]
+    (none)
+FILES:
+  Dawoe.OEmbedPickerPropertyEditor.UI.nuspec
+  [Content_Types].xml
+  build/Dawoe.OEmbedPickerPropertyEditor.UI.props
+  build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props
+  build/Microsoft.AspNetCore.StaticWebAssets.props
+  buildMultiTargeting/Dawoe.OEmbedPickerPropertyEditor.UI.props
+  buildTransitive/Dawoe.OEmbedPickerPropertyEditor.UI.props
+  icon.png
+  lib/net10.0/Dawoe.OEmbedPickerPropertyEditor.UI.dll
+  staticwebassets/App_Plugins/Dawoe.OEmbedPickerPropertyEditor/client.js
+  staticwebassets/App_Plugins/Dawoe.OEmbedPickerPropertyEditor/client.js.map
+  staticwebassets/App_Plugins/Dawoe.OEmbedPickerPropertyEditor/umbraco-package.json
+

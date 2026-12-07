@@ -3,48 +3,136 @@ name: PR validation
 on:
   pull_request:
     branches:
-    - develop
+      - develop
+
+permissions:
+  contents: read
+
+env:
+  BUILD_CONFIG: 'Release'
+  NuGetDirectory: ${{ github.workspace }}/nuget
+
+defaults:
+  run:
+    shell: pwsh
 
 jobs:
   build:
-    permissions:
-      pull-requests: write
-      contents: read
-    env:
-        BUILD_CONFIG: 'Release'
-  
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 30
+
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24.13.x'
+          node-version: '24.23.0'
 
       - name: Setup dotnet
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.x'
-      
+
       - name: NPM install
-        run:  npm ci
-        working-directory: src/Dawoe.OEmbedPickerPropertyEditor.UI.Client
+        run: npm ci
+        working-directory: src/code/Dawoe.OEmbedPickerPropertyEditor.UI.Client
+
+      - name: NPM test
+        run: npm test
+        working-directory: src/code/Dawoe.OEmbedPickerPropertyEditor.UI.Client
 
       - name: NPM build
-        run:  npm run build
-        working-directory: src/Dawoe.OEmbedPickerPropertyEditor.UI.Client    
-        
+        run: npm run build
+        working-directory: src/code/Dawoe.OEmbedPickerPropertyEditor.UI.Client
+
       - name: Restore
-        run: dotnet restore 
+        run: dotnet restore
         working-directory: src/
-      
+
       - name: Build
         run: dotnet build -c ${{ env.BUILD_CONFIG }} --no-restore
         working-directory: src/
-      
+
       - name: Test
         run: dotnet test -c ${{ env.BUILD_CONFIG }} --no-restore --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura
         working-directory: src/
-     
 
- 
+      # No --no-build: pack at solution level fails with NETSDK1085 (a referenced project invokes Build).
+      # The earlier Release build makes this an incremental no-op rebuild; the client build still runs first.
+      - name: Pack
+        run: dotnet pack -c ${{ env.BUILD_CONFIG }} --no-restore --output ${{ env.NuGetDirectory }}
+        working-directory: src/
+
+      - name: Check package content
+        run: ./.github/scripts/check-package.ps1 -PackageDirectory "${{ env.NuGetDirectory }}"
+
+      # One script per step: a failing .ps1 only sets $LASTEXITCODE, and the next script's exit code would overwrite it.
+      - name: Self-test documentation link checker
+        run: ./.github/scripts/tests/check-doc-links.tests.ps1
+
+      # Relative links and anchors in docs/, the README and the NuGet readme.
+      - name: Check documentation links
+        run: ./.github/scripts/check-doc-links.ps1
+
+      # E2E against the committed scenario database of test-sites/Website-V18 (unattended install is a no-op).
+      # The site is part of the solution, so the Release build above has built it with the client.
+      - name: E2E install dependencies
+        run: npm ci
+        working-directory: src/test/Dawoe.OEmbedPickerPropertyEditor.E2E
+
+      - name: E2E install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: src/test/Dawoe.OEmbedPickerPropertyEditor.E2E
+
+      # Kestrel needs a certificate for the https endpoint. On Linux the dev cert cannot be
+      # trusted, so it is only created; Playwright uses ignoreHTTPSErrors and curl uses -k.
+      - name: Create dev certificate
+        run: dotnet dev-certs https
+
+      - name: Start test site
+        shell: bash
+        run: |
+          nohup dotnet run --no-build -c ${{ env.BUILD_CONFIG }} --launch-profile Website-V18 > "$RUNNER_TEMP/site.log" 2>&1 &
+        working-directory: test-sites/Website-V18
+
+      # A 200 is not enough: while Umbraco upgrades or runs package migrations the status answers 200 with
+      # "Upgrading". The tests need "Run".
+      - name: Wait for test site
+        shell: bash
+        run: |
+          for i in $(seq 1 60); do
+            if curl -ksf --max-time 5 https://localhost:44350/umbraco/management/api/v1/server/status | grep -q '"serverStatus":"Run"'; then
+              echo "Site is up after $((i * 2)) seconds"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Site did not reach serverStatus Run within 2 minutes. Site log follows."
+          cat "$RUNNER_TEMP/site.log"
+          exit 1
+
+      - name: E2E tests
+        run: npm run test:e2e
+        working-directory: src/test/Dawoe.OEmbedPickerPropertyEditor.E2E
+        env:
+          UMBRACO_URL: https://localhost:44350
+          UMBRACO_USER_LOGIN: admin@example.com
+          UMBRACO_USER_PASSWORD: '1234567890'
+
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            src/test/Dawoe.OEmbedPickerPropertyEditor.E2E/test-results
+
+      - name: Upload site log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-log
+          if-no-files-found: ignore
+          retention-days: 14
+          path: ${{ runner.temp }}/site.log
