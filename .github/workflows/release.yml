@@ -71,9 +71,16 @@ jobs:
           retention-days: 30
           path: ${{ env.NuGetDirectory }}
 
+  # Trusted publishing: no stored nuget.org API key. NuGet/login exchanges the job's GitHub OIDC token for a
+  # short-lived (1 hour) API key. Needs a Trusted Publishing policy on nuget.org for owner dawoe, repository
+  # OEmbed-Picker-Property-Editor and workflow file release.yml, and the secret NUGET_USER (the nuget.org profile
+  # name of the policy's owner, not an email address).
   deploy:
     runs-on: ubuntu-latest
     needs: [ build ]
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -85,12 +92,18 @@ jobs:
         with:
           dotnet-version: '10.x'
 
+      - name: NuGet login (OIDC to temporary API key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       # Publish all NuGet packages to NuGet.org
       # Use --skip-duplicate to prevent errors if a package with the same version already exists.
       # If you retry a failed workflow, already published packages will be skipped without error.
       - name: Publish NuGet package
         run: |
           foreach($file in (Get-ChildItem "${{ env.NuGetDirectory }}" -Recurse -Include *.nupkg)) {
-              dotnet nuget push $file --api-key "${{ secrets.NUGET_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+              dotnet nuget push $file --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
               if ($LASTEXITCODE -ne 0) { throw "Push failed for $file" }
           }

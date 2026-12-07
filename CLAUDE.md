@@ -28,7 +28,11 @@ Branches:
 - The Umbraco 17 line (package 17.x) lives on `v17/develop` (integration) and `v17/master` (release). `v16/develop`
   also exists. Fixes are cherry-picked between the lines where they apply.
 - Beta: a push to `develop` runs `beta-release.yml` and publishes to MyGet (feed `dawoe-umbraco`). Release: a
-  `workflow_dispatch` of `release.yml` on `master` publishes to nuget.org.
+  `workflow_dispatch` of `release.yml` on `master` publishes to nuget.org with trusted publishing: `NuGet/login`
+  exchanges the job's GitHub OIDC token for a short-lived API key. It needs the nuget.org Trusted Publishing policy
+  (owner `dawoe`, repository `OEmbed-Picker-Property-Editor`, workflow file `release.yml`) and the secret
+  `NUGET_USER` (the nuget.org profile name). There is no stored nuget.org API key; renaming `release.yml` breaks
+  the policy.
 - `pr-validation.yml` runs on pull requests to `develop`.
 
 ## Solution layout
