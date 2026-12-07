@@ -44,7 +44,8 @@ Branches:
   is the client build output (gitignored)
 - `src/code/Dawoe.OEmbedPickerPropertyEditor.UI.Client/`: the backoffice client (TypeScript, Lit, Vite, Vitest). Pure
   logic with unit tests: `value.ts` (parse and store; an empty property stores nothing), `items.ts` (keyed items, so
-  the same URL can be picked twice), `preview.ts` (sandboxed iframe or card). The elements are
+  the same URL can be picked twice), `preview.ts` (`previewFrameSrc`: the embed iframe's `src`, only http(s) on another origin, loaded in a sandboxed
+  frame on the provider's origin; otherwise a card). The elements are
   `dawoe-oembed-picker.ts` (property editor, mandatory validation: blocks publishing, Save still saves) and `dawoe-input-oembed.ts` (the picker). The
   manifest is `public/umbraco-package.json`; its `version` must equal `VersionPrefix`
 - `src/test/Dawoe.OEmbedPickerPropertyEditor.Core.Tests/`: NUnit + Moq unit tests

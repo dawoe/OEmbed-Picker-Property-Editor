@@ -19,7 +19,7 @@ import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
 
 import '@umbraco-cms/backoffice/imaging';
 import type { OEmbedPickerValue } from './value';
-import { previewMode, previewSrcdoc, providerHost } from './preview';
+import { previewFrameSrc, providerHost } from './preview';
 import {
 	addItem,
 	canAdd,
@@ -203,15 +203,19 @@ export class DawoeInputOEmbedElement extends UmbLitElement {
 	}
 
 	/**
-	 * The stored markup runs only inside a sandboxed iframe (scripts, but never the backoffice's origin); it is set
-	 * as the srcdoc property, never as HTML of this element. Markup without an iframe (a script-only widget) or no
-	 * markup gets a plain card with the provider host instead.
+	 * The stored markup is never rendered as HTML. A card loads only the embed's own iframe `src`, in a sandboxed
+	 * iframe. `previewFrameSrc` allows only http(s) URLs on another origin, so `allow-same-origin` gives the frame the
+	 * provider's origin (players such as YouTube need it), never the backoffice's. Markup without a usable iframe (a
+	 * script-only widget) or no markup gets a plain card with the provider host instead.
 	 */
 	#renderPreview(value: OEmbedPickerValue) {
-		if (previewMode(value.preview) === 'frame') {
+		const src = previewFrameSrc(value.preview, window.location.origin);
+		if (src) {
 			return html`<iframe
-				sandbox="allow-scripts"
-				.srcdoc=${previewSrcdoc(value.preview)}
+				sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+				src=${src}
+				allow="encrypted-media; picture-in-picture; fullscreen"
+				referrerpolicy="strict-origin-when-cross-origin"
 				title=${value.url}
 				loading="lazy"></iframe>`;
 		}

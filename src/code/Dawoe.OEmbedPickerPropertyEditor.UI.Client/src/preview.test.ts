@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { previewMode, previewSrcdoc, providerHost } from './preview';
+import { previewFrameSrc, providerHost } from './preview';
+
+const backoffice = 'https://localhost:44350';
 
 const video =
 	'<iframe width="560" height="315" srcdoc="&lt;p&gt;fake video one&lt;/p&gt;" src="https://player.example.test/one" title="Fake one"></iframe>';
@@ -8,30 +10,53 @@ const video =
 const scriptOnly =
 	'<blockquote class="fake-post"><p>fake post</p></blockquote><script src="https://social.example.test/widgets.js"></script>';
 
-describe('previewMode', () => {
-	it('previewMode_Iframe_Is_Frame', () => {
-		expect(previewMode(video)).toBe('frame');
+describe('previewFrameSrc', () => {
+	it('previewFrameSrc_Returns_Iframe_Src', () => {
+		expect(previewFrameSrc(video, backoffice)).toBe('https://player.example.test/one');
 	});
 
-	it('previewMode_Uppercase_IFRAME_Is_Frame', () => {
-		expect(previewMode('<IFRAME SRC="https://player.example.test/one"></IFRAME>')).toBe('frame');
+	it('previewFrameSrc_Decodes_Entities', () => {
+		const markup = '<iframe src="https://player.example.test/embed/1?feature=oembed&amp;start=10"></iframe>';
+		expect(previewFrameSrc(markup, backoffice)).toBe('https://player.example.test/embed/1?feature=oembed&start=10');
 	});
 
-	it('previewMode_ScriptOnly_Is_Card', () => {
-		expect(previewMode(scriptOnly)).toBe('card');
+	it('previewFrameSrc_Single_Quoted_And_Uppercase', () => {
+		expect(previewFrameSrc("<IFRAME SRC='https://player.example.test/one'></IFRAME>", backoffice)).toBe(
+			'https://player.example.test/one',
+		);
 	});
 
-	it('previewMode_Unclosed_Iframe_Is_Frame', () => {
-		expect(previewMode('<iframe')).toBe('frame');
+	it('previewFrameSrc_First_Iframe_Wins', () => {
+		const markup =
+			'<iframe src="https://player.example.test/first"></iframe><iframe src="https://player.example.test/second"></iframe>';
+		expect(previewFrameSrc(markup, backoffice)).toBe('https://player.example.test/first');
 	});
 
-	it('previewMode_Word_Iframe_Without_Tag_Is_Card', () => {
-		expect(previewMode('<p>iframe</p>')).toBe('card');
+	it('previewFrameSrc_Ignores_Srcdoc_And_Data_Src', () => {
+		expect(previewFrameSrc('<iframe data-src="https://player.example.test/lazy" srcdoc="x"></iframe>', backoffice)).toBeUndefined();
 	});
 
-	it('previewMode_Empty_Is_Card', () => {
-		expect(previewMode('')).toBe('card');
-		expect(previewMode(undefined)).toBe('card');
+	it('previewFrameSrc_Same_Origin_As_Backoffice_Is_Undefined', () => {
+		expect(previewFrameSrc('<iframe src="https://localhost:44350/umbraco"></iframe>', backoffice)).toBeUndefined();
+	});
+
+	it('previewFrameSrc_Relative_Src_Is_Undefined', () => {
+		expect(previewFrameSrc('<iframe src="/umbraco/section/settings"></iframe>', backoffice)).toBeUndefined();
+	});
+
+	it('previewFrameSrc_Non_Http_Schemes_Are_Undefined', () => {
+		expect(previewFrameSrc('<iframe src="javascript:alert(1)"></iframe>', backoffice)).toBeUndefined();
+		expect(previewFrameSrc('<iframe src="jav&#x61;script:alert(1)"></iframe>', backoffice)).toBeUndefined();
+		expect(previewFrameSrc('<iframe src="data:text/html,<script>alert(1)</script>"></iframe>', backoffice)).toBeUndefined();
+		expect(previewFrameSrc('<iframe src="about:blank"></iframe>', backoffice)).toBeUndefined();
+	});
+
+	it('previewFrameSrc_No_Iframe_Or_No_Src_Is_Undefined', () => {
+		expect(previewFrameSrc(scriptOnly, backoffice)).toBeUndefined();
+		expect(previewFrameSrc('<iframe', backoffice)).toBeUndefined();
+		expect(previewFrameSrc('<p>iframe</p>', backoffice)).toBeUndefined();
+		expect(previewFrameSrc('', backoffice)).toBeUndefined();
+		expect(previewFrameSrc(undefined, backoffice)).toBeUndefined();
 	});
 });
 
@@ -47,14 +72,5 @@ describe('providerHost', () => {
 	it('providerHost_No_Host_Returns_Input', () => {
 		expect(providerHost('javascript:alert(1)')).toBe('javascript:alert(1)');
 		expect(providerHost('mailto:someone@example.test')).toBe('mailto:someone@example.test');
-	});
-});
-
-describe('previewSrcdoc', () => {
-	it('previewSrcdoc_Contains_Preview_In_Body', () => {
-		expect(previewSrcdoc(video)).toBe(
-			'<!doctype html><html><head><style>html,body{margin:0;height:100%;overflow:hidden}iframe{width:100%;height:100%;border:0}</style></head>' +
-				`<body>${video}</body></html>`,
-		);
 	});
 });

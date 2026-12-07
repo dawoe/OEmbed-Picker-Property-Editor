@@ -23,9 +23,10 @@ Behaviour changes in the backoffice editor:
 
 - The same URL can be picked more than once. Each picked item is kept apart, so sorting, editing and removing one item
   never touches another item with the same URL.
-- Previews are shown in a sandboxed iframe (`sandbox="allow-scripts"`, never `allow-same-origin`), so the stored markup
-  cannot reach the backoffice. An embed without an iframe, such as a script-only widget, shows a plain card with the
-  provider's host instead of a preview.
+- The stored markup is no longer inserted into the backoffice. A preview loads only the `src` of the embed's first
+  iframe, in a sandboxed iframe that runs on the provider's origin (players such as YouTube work), never on the
+  backoffice's. Only `http(s)` URLs on another origin are loaded. An embed without such an iframe, such as a
+  script-only widget, shows a plain card with the provider's host instead of a preview.
 - A mandatory property now blocks publishing when no item is picked. Save shows Umbraco's standard validation message
   and still saves; Save and Publish is blocked.
 - An empty property stores nothing. Emptying the picker no longer saves an empty list, so `HasValue()` is `false`

@@ -96,23 +96,27 @@ async function save(page: Page, id: string): Promise<void> {
 	await saved;
 }
 
+/** The src of each card's preview frame, in card order. A card loads the embed iframe's own src. */
+async function frameSrcs(cardList: Locator): Promise<(string | null)[]> {
+	return cardList.locator('iframe').evaluateAll((frames) => frames.map((frame) => frame.getAttribute('src')));
+}
+
 /**
- * An attribute of the embed iframe in each card's preview, in card order. The card renders the stored markup
- * inside a sandboxed iframe's srcdoc, so the attribute is read from that srcdoc document.
+ * The fake player never resolves, so the test serves it: https://player.example.test/<name> answers with
+ * "fake video <name>". Nothing reaches the internet.
  */
-async function embedAttributes(cardList: Locator, name: string): Promise<(string | null)[]> {
-	return cardList.locator('iframe').evaluateAll(
-		(frames, attribute) =>
-			frames.map(
-				(frame) =>
-					new DOMParser()
-						.parseFromString((frame as HTMLIFrameElement).srcdoc, 'text/html')
-						.querySelector('iframe')
-						?.getAttribute(attribute) ?? null,
-			),
-		name,
+async function servePlayer(page: Page) {
+	await page.route('https://player.example.test/**', (route) =>
+		route.fulfill({
+			contentType: 'text/html',
+			body: `<p>fake video ${new URL(route.request().url()).pathname.slice(1)}</p>`,
+		}),
 	);
 }
+
+test.beforeEach(async ({ page }) => {
+	await servePlayer(page);
+});
 
 /** The URLs of the multipleEmbed cards, in the order the editor shows them. */
 async function shownUrls(page: Page): Promise<(string | null)[]> {
@@ -182,22 +186,39 @@ test.describe('seeded document', () => {
 		await expect(cards(page, 'multipleEmbed')).toHaveCount(3);
 		await expect(cards(page, 'requiredEmbed')).toHaveCount(1);
 
-		// A video card shows the stored markup inside its sandboxed preview frame, and the embed renders there.
-		await expect.poll(() => embedAttributes(cards(page, 'singleEmbed'), 'src')).toEqual(['https://player.example.test/one']);
+		// A video card loads the embed iframe's src in its sandboxed preview frame, and the player renders there.
+		await expect.poll(() => frameSrcs(cards(page, 'singleEmbed'))).toEqual(['https://player.example.test/one']);
 		const preview = cards(page, 'singleEmbed').locator('iframe').contentFrame();
-		await expect(preview.locator('iframe').contentFrame().getByText('fake video one')).toBeVisible();
+		await expect(preview.getByText('fake video one')).toBeVisible();
 
 		// The script-only embed has no frame: its card shows the fallback, not the stored markup.
 		await expect(cards(page, 'requiredEmbed').getByTestId('oembed-fallback')).toHaveCount(1);
 		await expect(cards(page, 'requiredEmbed').locator('blockquote.fake-post')).toHaveCount(0);
 	});
 
-	test('preview_iframe_is_sandboxed_without_same_origin', async ({ page }) => {
+	test('preview_iframe_runs_on_the_provider_origin', async ({ page }) => {
 		// singleEmbed has one video and multipleEmbed three; requiredEmbed is script-only and has no frame.
 		const frames = page.getByTestId('oembed-card').locator('iframe');
 		await expect(frames).toHaveCount(4);
-		const sandboxes = await frames.evaluateAll((els) => els.map((el) => el.getAttribute('sandbox')));
-		expect(sandboxes).toEqual(['allow-scripts', 'allow-scripts', 'allow-scripts', 'allow-scripts']);
+		const attributes = await frames.evaluateAll((els) =>
+			els.map((el) => ({ sandbox: el.getAttribute('sandbox'), srcdoc: el.hasAttribute('srcdoc') })),
+		);
+		expect(attributes).toEqual(
+			Array(4).fill({ sandbox: 'allow-scripts allow-same-origin allow-presentation allow-popups', srcdoc: false }),
+		);
+
+		// The frame runs on the provider's origin, so it cannot reach the backoffice.
+		await expect(cards(page, 'singleEmbed').locator('iframe').contentFrame().getByText('fake video one')).toBeVisible();
+		const frame = await cards(page, 'singleEmbed').locator('iframe').elementHandle().then((el) => el!.contentFrame());
+		expect(
+			await frame!.evaluate(() => {
+				try {
+					return window.parent.document ? 'backoffice reachable' : 'blocked';
+				} catch {
+					return `blocked on ${window.location.origin}`;
+				}
+			}),
+		).toBe('blocked on https://player.example.test');
 	});
 
 	test('script_only_embed_shows_card', async ({ page }) => {
@@ -280,8 +301,11 @@ test.describe('own document with duplicate urls', () => {
 	let documentId: string;
 
 	test.beforeEach(async ({ umbracoApi, page }) => {
-		// The same URL twice, at different sizes.
-		documentId = await createDocument(umbracoApi, DUPLICATES_DOCUMENT, [fakeVideo('one'), fakeVideo('one', 640, 360)]);
+		// The same URL twice, at different sizes. The second has its own player src, so the cards can be told apart.
+		documentId = await createDocument(umbracoApi, DUPLICATES_DOCUMENT, [
+			fakeVideo('one'),
+			{ ...fakeVideo('one', 640, 360), preview: fakeVideo('one-large', 640, 360).preview },
+		]);
 		await openDocument(page, documentId);
 		await expect(cards(page, 'multipleEmbed')).toHaveCount(2);
 	});
@@ -291,13 +315,13 @@ test.describe('own document with duplicate urls', () => {
 	});
 
 	test('remove_duplicate_url_removes_clicked_card', async ({ page, umbracoApi }) => {
-		/** The widths of the embeds, in the order the editor shows the cards. */
-		const shownWidths = () => embedAttributes(cards(page, 'multipleEmbed'), 'width');
-		await expect.poll(shownWidths).toEqual(['560', '640']);
+		/** The player srcs of the cards, in the order the editor shows them. */
+		const shownSrcs = () => frameSrcs(cards(page, 'multipleEmbed'));
+		await expect.poll(shownSrcs).toEqual(['https://player.example.test/one', 'https://player.example.test/one-large']);
 
 		await cards(page, 'multipleEmbed').nth(1).getByTestId('oembed-remove').click();
 		await expect(cards(page, 'multipleEmbed')).toHaveCount(1);
-		await expect.poll(shownWidths).toEqual(['560']);
+		await expect.poll(shownSrcs).toEqual(['https://player.example.test/one']);
 
 		await save(page, documentId);
 		await expect
@@ -306,7 +330,7 @@ test.describe('own document with duplicate urls', () => {
 
 		await page.reload();
 		await expect(cards(page, 'multipleEmbed')).toHaveCount(1);
-		await expect.poll(shownWidths).toEqual(['560']);
+		await expect.poll(shownSrcs).toEqual(['https://player.example.test/one']);
 	});
 });
 
