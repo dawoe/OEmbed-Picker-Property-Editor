@@ -13,8 +13,9 @@ Nothing needs to be done by hand, and stored content is not changed.
 
 Behaviour changes when reading stored values:
 
-- `HasValue()` is now `false` for an empty property (no value, an empty or whitespace string, or an empty list `[]`).
-  See [Rendering in views](rendering.md#hasvalue) for what it does not cover.
+- `HasValue()` is now `false` for an empty property (no value, an empty or whitespace string, or an empty list `[]`)
+  and for stored text that cannot be read as items. It is `true` only when there is at least one item. See
+  [Rendering in views](rendering.md#hasvalue).
 - Stored JSON that cannot be read is now logged as a warning; the value is `null` (an empty list when multiple items are allowed).
 - `width` and `height` are read leniently: `null` reads as `0`, and numeric strings such as `"560"` are accepted.
 - `GetEmbedSrc()` returns the `src` of the first iframe in the embed code.

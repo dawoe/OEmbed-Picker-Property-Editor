@@ -69,9 +69,19 @@ public class OEmbedPickerValueConverterTests
     public void IsValue_Source_False_For_Null_Empty_Whitespace_And_EmptyArray(string? source) =>
         Assert.That(_converter.IsValue(source!, PropertyValueLevel.Source), Is.False);
 
-    [Test]
-    public void IsValue_Source_True_For_Item_Array() =>
-        Assert.That(_converter.IsValue("[" + Item("one") + "]", PropertyValueLevel.Source), Is.True);
+    // Non-empty text may still be unreadable, so Source and Inter do not decide: Umbraco converts the value and asks
+    // again at Object level, where corrupt data is null or an empty list.
+    [TestCase("[{\"url\":\"https://videos.example.test/one\"}]")]
+    [TestCase("[{")]
+    [TestCase("hello")]
+    public void IsValue_Source_And_Inter_Defer_Non_Empty_Text(string text)
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(_converter.IsValue(text, PropertyValueLevel.Source), Is.Null);
+            Assert.That(_converter.IsValue(text, PropertyValueLevel.Inter), Is.Null);
+        });
+    }
 
     [Test]
     public void IsValue_Object_False_For_Null_And_Empty_Enumerable()

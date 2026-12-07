@@ -59,6 +59,11 @@ namespace Dawoe.OEmbedPickerPropertyEditor.Core.ValueConverters
                 : typeof(OEmbedItem);
 
         /// <inheritdoc />
+        /// <remarks>
+        /// Empty text and an empty list are no value at Source level. Other text may still be unreadable (truncated
+        /// JSON, plain text), so Source and Inter return <c>null</c>: Umbraco then converts the value and decides at
+        /// Object level, where unreadable data is <c>null</c> or an empty list. The conversion is cached per element.
+        /// </remarks>
         public override bool? IsValue(object value, PropertyValueLevel level)
         {
             if (value is null)
@@ -66,23 +71,19 @@ namespace Dawoe.OEmbedPickerPropertyEditor.Core.ValueConverters
                 return false;
             }
 
-            if (level == PropertyValueLevel.Source)
+            if (level == PropertyValueLevel.Object)
             {
-                var text = value.ToString();
-                if (string.IsNullOrWhiteSpace(text))
-                {
-                    return false;
-                }
-
-                return !string.Concat(text.Where(c => !char.IsWhiteSpace(c))).Equals("[]", StringComparison.Ordinal);
+                return value is not IEnumerable enumerable || enumerable.GetEnumerator().MoveNext();
             }
 
-            if (level == PropertyValueLevel.Object && value is IEnumerable enumerable)
+            var text = value.ToString();
+            if (string.IsNullOrWhiteSpace(text)
+                || string.Concat(text.Where(c => !char.IsWhiteSpace(c))).Equals("[]", StringComparison.Ordinal))
             {
-                return enumerable.GetEnumerator().MoveNext();
+                return false;
             }
 
-            return true;
+            return null;
         }
 
         /// <inheritdoc/>

@@ -50,6 +50,7 @@ internal sealed class PublishedValueTests : UmbracoIntegrationTest
     private Guid _filledKey;
     private Guid _emptyKey;
     private Guid _unsetKey;
+    private Guid _corruptKey;
 
     private IPublishedContentCache PublishedContentCache => GetRequiredService<IPublishedContentCache>();
 
@@ -106,6 +107,13 @@ internal sealed class PublishedValueTests : UmbracoIntegrationTest
 
         // Unset: neither property ever set, so both sources are null.
         _unsetKey = CreatePublishedContent(contentType, "Unset", _ => { });
+
+        // Corrupt: stored text that cannot be read (truncated JSON in single, plain text in multiple).
+        _corruptKey = CreatePublishedContent(contentType, "Corrupt", content =>
+        {
+            content.SetValue(SingleAlias, "[{");
+            content.SetValue(MultipleAlias, "hello");
+        });
     }
 
     [Test]
@@ -158,6 +166,20 @@ internal sealed class PublishedValueTests : UmbracoIntegrationTest
             Assert.That(empty.GetProperty(MultipleAlias)!.HasValue(), Is.False, "multiple, stored as []");
             Assert.That(filled.GetProperty(SingleAlias)!.HasValue(), Is.True, "single, filled");
             Assert.That(filled.GetProperty(MultipleAlias)!.HasValue(), Is.True, "multiple, filled");
+        });
+    }
+
+    [Test]
+    public async Task Corrupt_Property_HasValue_Is_False()
+    {
+        var corrupt = await GetPublishedContent(_corruptKey);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(corrupt.GetProperty(SingleAlias)!.HasValue(), Is.False, "single, truncated JSON");
+            Assert.That(corrupt.GetProperty(SingleAlias)!.GetValue(), Is.Null, "single value");
+            Assert.That(corrupt.GetProperty(MultipleAlias)!.HasValue(), Is.False, "multiple, plain text");
+            Assert.That((IEnumerable<OEmbedItem>)corrupt.GetProperty(MultipleAlias)!.GetValue()!, Is.Empty, "multiple value");
         });
     }
 

@@ -59,9 +59,10 @@ example an embed that is only a script). It is an extension method in the namesp
 
 ## HasValue()
 
-`Model.HasValue("propAlias")` is `false` when the property is empty: no stored value, an empty or whitespace string,
-or an empty list (`[]`). It is `true` for any other stored text.
+`Model.HasValue("propAlias")` is `true` only when the property has at least one item. It is `false` when the property
+is empty (no stored value, an empty or whitespace string, or an empty list `[]`) and when the stored text cannot be
+read as items (corrupt data, which is also logged as a warning). So `HasValue()` and `Value<…>()` agree: when
+`HasValue()` is `true`, `Value<OEmbedItem>()` is not `null` and `Value<IEnumerable<OEmbedItem>>()` is not empty.
 
-`HasValue()` only looks at the stored text. Stored text that cannot be read as items (corrupt data) still counts as a
-value, while `Value<…>()` then returns `null` (an empty list for a multiple data type) and logs a warning. Do not
-rely on `HasValue()` alone before using an item; the safe pattern is the null check on `Value<…>()` shown above.
+For stored text other than an empty value, `HasValue()` reads the value to decide; the result is cached, so a later
+`Value<…>()` call does not read it again.
