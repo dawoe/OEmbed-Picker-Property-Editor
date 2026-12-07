@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../code/Dawoe.OEmbedPickerPropertyEditor.Core/Dawoe.OEmbedPickerPropertyEditor.Core.csproj" />
+  </ItemGroup>
+
+</Project>
