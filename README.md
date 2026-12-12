@@ -5,8 +5,8 @@
 [![MyGet pre-release](https://img.shields.io/myget/dawoe-umbraco/vpre/Dawoe.OEmbedPickerPropertyEditor.svg)](https://www.myget.org/feed/dawoe-umbraco/package/nuget/Dawoe.OEmbedPickerPropertyEditor)
 
 An Umbraco property editor that lets editors insert items from any provider that supports the oEmbed protocol (videos,
-posts, maps and more) by pasting a URL. Supports **Umbraco 18.x** (.NET 10). For Umbraco 17 use the 17.x package
-(branch `v17/develop`).
+posts, maps and more) by pasting a URL. Supports **Umbraco 19.x** (.NET 11). For Umbraco 18 use the 18.x package
+(branch `v18/develop`), for Umbraco 17 the 17.x package (branch `v17/develop`).
 
 ## Installation
 
@@ -47,6 +47,12 @@ See the [documentation](docs/README.md):
 - [Upgrading](docs/upgrading.md)
 
 ## Changelog
+
+### 19.0.0
+
+- Support for Umbraco 19 (.NET 11)
+- The package no longer runs migrations; sites on a package version before 16.0.1 upgrade through 18.x first, see
+  [Upgrading](docs/upgrading.md)
 
 ### 18.1.0
 

@@ -23,10 +23,11 @@ Specs and plans (`docs/superpowers/`, internal, not public documentation):
 
 Branches:
 
-- `develop` is the default and integration branch for the newest Umbraco major (now 18). `master` is the release
+- `develop` is the default and integration branch for the newest Umbraco major (now 19). `master` is the release
   branch. Feature branches are named `feature/<slug>` and branch off `develop`.
-- The Umbraco 17 line (package 17.x) lives on `v17/develop` (integration) and `v17/master` (release). `v16/develop`
-  also exists. Fixes are cherry-picked between the lines where they apply.
+- The Umbraco 18 line (package 18.x) lives on `v18/develop` (integration) and `v18/master` (release), the Umbraco 17
+  line on `v17/develop` and `v17/master`. `v16/develop` also exists. Each line's workflows trigger on its own
+  branches (`refs/heads/v18/master` and so on). Fixes are cherry-picked between the lines where they apply.
 - Beta: a push to `develop` runs `beta-release.yml` and publishes to MyGet (feed `dawoe-umbraco`). Release: a
   `workflow_dispatch` of `release.yml` on `master` publishes to nuget.org with trusted publishing: `NuGet/login`
   exchanges the job's GitHub OIDC token for a short-lived API key. It needs the nuget.org Trusted Publishing policy
@@ -56,8 +57,8 @@ Branches:
 - `src/test/Dawoe.OEmbedPickerPropertyEditor.Integration.Tests/`: Umbraco integration tests (boot on SQLite)
 - `src/test/Dawoe.OEmbedPickerPropertyEditor.E2E/`: Playwright tests (`tests/frontend.spec.ts`,
   `tests/delivery-api.spec.ts`, `tests/data-type.spec.ts`, `tests/editor.spec.ts`) and `scripts/seed.ts`
-- `test-sites/Website-V18/`: the Umbraco 18 test site with a committed scenario database, in the solution, never
-  packed. `test-sites/Website-V17/` is not part of this branch's solution
+- `test-sites/Website-V19/`: the Umbraco 19 test site with a committed scenario database, in the solution, never
+  packed. `test-sites/Website-V18/` and `test-sites/Website-V17/` are not part of this branch's solution
 - `src/assets/readme.md`: the NuGet readme (packed as `readme.md`; uses absolute GitHub links because nuget.org renders
   it)
 - `Images/icon.png`: the package icon
@@ -102,12 +103,12 @@ case-sensitively. Use absolute `https://github.com/dawoe/OEmbed-Picker-Property-
 
 ## Test site
 
-`test-sites/Website-V18/` has one launch profile, `Website-V18`, on `https://localhost:44350` (http `24709`),
+`test-sites/Website-V19/` has one launch profile, `Website-V19`, on `https://localhost:44350` (http `24709`),
 `ASPNETCORE_ENVIRONMENT=Development`, database `umbraco/Data/Umbraco.sqlite.db`.
 
 ```bash
-cd test-sites/Website-V18
-dotnet run --launch-profile Website-V18
+cd test-sites/Website-V19
+dotnet run --launch-profile Website-V19
 ```
 
 Backoffice: `https://localhost:44350/umbraco`, login `admin@example.com` / `1234567890`. These are the test site's
@@ -138,7 +139,7 @@ in `afterEach`.
 
 ## The scenario (committed database)
 
-The database `test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db` is **committed** (`.gitattributes` marks
+The database `test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db` is **committed** (`.gitattributes` marks
 `*.sqlite.db` binary; `-wal` and `-shm` are gitignored). It holds the Umbraco Starter Kit content (published) plus the
 scenario every E2E test relies on. The names are exact:
 
@@ -150,11 +151,12 @@ scenario every E2E test relies on. The names are exact:
   - `multipleEmbed`: three items, `.../one`, `.../two` and a second `.../one` with 640 x 360 (a duplicate URL).
   - `requiredEmbed`: a script-only item (`https://social.example.test/post/1`, width and height 0, a blockquote and a
     script, no iframe).
-- The view `test-sites/Website-V18/Views/oEmbedTestPage.cshtml` renders every item as
+- The view `test-sites/Website-V19/Views/oEmbedTestPage.cshtml` renders every item as
   `<div class="oembed-item" data-src="@item.GetEmbedSrc()">@item.EmbedCode</div>` inside `#single`, `#multiple` and
   `#required`.
-- The Starter Kit views in `Views/` are the ones the Starter Kit 18.0.0 writes itself. Older views make its unattended
-  install hang and roll back; do not replace them.
+- The Starter Kit views in `Views/` are the ones the Starter Kit 18.0.0 writes itself; they run unchanged on Umbraco 19
+  (the database was upgraded from 18, so Starter Kit 19.0.0 did not install). Older views make its unattended install
+  hang and roll back; do not replace them. A rebuild from scratch keeps the views Starter Kit 19.0.0 writes.
 
 ### Discarding runtime noise
 
@@ -162,8 +164,8 @@ Running the site changes the repository: the `.sqlite.db` (runtime rows) and `ap
 `Imaging:HMACSecretKey`). Never commit these incidental changes. Restore them:
 
 ```bash
-git checkout -- test-sites/Website-V18/appsettings.json test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db
-rm -f test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db-wal test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db-shm
+git checkout -- test-sites/Website-V19/appsettings.json test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db
+rm -f test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db-wal test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db-shm
 ```
 
 Delete the -wal and -shm files after the checkout: a stale WAL next to a restored database is replayed into it, so
@@ -179,21 +181,21 @@ discard the noise and commit the database deliberately.) From the repository roo
 1. Build the client: `cd src/code/Dawoe.OEmbedPickerPropertyEditor.UI.Client && npm run build`.
 2. Prepare the E2E project once: `cd src/test/Dawoe.OEmbedPickerPropertyEditor.E2E && cp .env.example .env && npm ci`.
 3. Delete the database and the temp folder:
-   `rm -rf test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db* test-sites/Website-V18/umbraco/Data/TEMP`.
-4. `dotnet build test-sites/Website-V18`, then start it: `dotnet run --no-build --project test-sites/Website-V18 --launch-profile Website-V18`.
+   `rm -rf test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db* test-sites/Website-V19/umbraco/Data/TEMP`.
+4. `dotnet build test-sites/Website-V19`, then start it: `dotnet run --no-build --project test-sites/Website-V19 --launch-profile Website-V19`.
    The unattended install creates the admin user and the Starter Kit content.
 5. Wait for `"serverStatus":"Run"` from `/umbraco/management/api/v1/server/status` (about 10 seconds). Do not go on at a
    plain 200.
 6. In the E2E folder: `npx playwright test --project setup` (creates `.auth/user.json`), then `npm run seed`. The seed
    prints `Seeded "OEmbed Test" (<id>) at /oembed-test/`.
 7. Stop the site. Killing the process leaves a WAL that is not checkpointed. Fold it in so that no `-wal`/`-shm`
-   remains: `python -c "import sqlite3;c=sqlite3.connect('test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db');print(c.execute('pragma integrity_check').fetchall(), c.execute('pragma wal_checkpoint(TRUNCATE)').fetchall());c.close()"`
+   remains: `python -c "import sqlite3;c=sqlite3.connect('test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db');print(c.execute('pragma integrity_check').fetchall(), c.execute('pragma wal_checkpoint(TRUNCATE)').fetchall());c.close()"`
 8. Start the site again and check `/oembed-test/` (three `oembed-item` divs in `#multiple`, and
    `data-src="https://player.example.test/one"`) and the Delivery API item (contains `"embedCode"`). Stop it, and
    checkpoint again as in step 7.
-9. `git checkout -- test-sites/Website-V18/appsettings.json` (this also drops your own edits to that file; the
+9. `git checkout -- test-sites/Website-V19/appsettings.json` (this also drops your own edits to that file; the
    Delivery API block `Umbraco:CMS:DeliveryApi { Enabled, PublicAccess }` must stay), then
-   `git add test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db` by exact path.
+   `git add test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db` by exact path.
 
 The seed (`scripts/seed.ts`) is not idempotent: it refuses to run when `OEmbed Test` exists. If a seed run fails, stop
 the site, delete the database (`Umbraco.sqlite.db*`) and start over from step 3. Its hardening (it throws when `Home`

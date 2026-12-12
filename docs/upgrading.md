@@ -12,6 +12,15 @@ changes the backoffice UI alias of existing OEmbed Picker data types to `Dawoe.O
 A site on a package version before 16.0.1 first upgrades to a package version from 16.0.1 to 18.x and starts once,
 so that migration runs, and only then moves to 19. Stored content is not changed.
 
+## 19.0.0
+
+- Requires Umbraco 19 and .NET 11. Upgrade Umbraco to 19 first (Umbraco 19 upgrades from 16.4 or later), then the
+  package.
+- Stored values, rendering in views and the Delivery API output are unchanged. Nothing needs to be done by hand.
+- The package no longer runs migrations. A site on a package version before 16.0.1 must first go through a package
+  version from 16.0.1 to 18.x, see
+  [Coming from a package version before 16.0.1](#coming-from-a-package-version-before-1601).
+
 ## 18.1.0
 
 Behaviour changes when reading stored values:

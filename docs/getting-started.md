@@ -1,10 +1,10 @@
 # Getting started
 
-This guide takes an Umbraco 18 site to a working OEmbed Picker.
+This guide takes an Umbraco 19 site to a working OEmbed Picker.
 
 ## Requirements
 
-- Umbraco 18.x on .NET 10. For Umbraco 17, use version 17.x of the package (see
+- Umbraco 19.x on .NET 11. For Umbraco 18 or 17, use version 18.x or 17.x of the package (see
   [Which version do I need?](README.md#which-version-do-i-need)).
 
 ## 1. Install the package
