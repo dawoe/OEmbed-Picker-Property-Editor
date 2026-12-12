@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "Website-V19": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "https://localhost:44350;http://localhost:24709",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__umbracoDbDSN": "Data Source=|DataDirectory|/Umbraco.sqlite.db;Foreign Keys=True;Pooling=True",
+        "ConnectionStrings__umbracoDbDSN_ProviderName": "Microsoft.Data.Sqlite",
+        "Umbraco__CMS__Unattended__InstallUnattended": "true",
+        "Umbraco__CMS__Unattended__UnattendedUserName": "Test Admin",
+        "Umbraco__CMS__Unattended__UnattendedUserEmail": "admin@example.com",
+        "Umbraco__CMS__Unattended__UnattendedUserPassword": "1234567890"
+      }
+    }
+  }
+}

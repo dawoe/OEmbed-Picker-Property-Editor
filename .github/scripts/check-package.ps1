@@ -85,8 +85,8 @@ function Assert-Entry($id, $path) {
     }
 }
 
-Assert-Entry $coreId "lib/net10.0/$coreId.dll"
-Assert-Entry $uiId "lib/net10.0/$uiId.dll"
+Assert-Entry $coreId "lib/net11.0/$coreId.dll"
+Assert-Entry $uiId "lib/net11.0/$uiId.dll"
 Assert-Entry $uiId "${clientPrefix}umbraco-package.json"
 if (-not ($packages[$uiId].Entries | Where-Object { $_.StartsWith($clientPrefix) -and $_.EndsWith('.js') })) {
     $problems.Add("Package '$uiId' has no .js file under '$clientPrefix'.")

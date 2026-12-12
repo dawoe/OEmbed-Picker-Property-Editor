@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@umbraco-cms/backoffice": "~18.3.2",
+    "@umbraco-cms/backoffice": "~19.0.0",
     "typescript": "^6.0.3",
     "vite": "^8.1.3",
     "vitest": "~5.0.5"

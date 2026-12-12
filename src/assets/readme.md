@@ -4,8 +4,8 @@ An Umbraco property editor that lets editors insert items from any provider that
 (videos, posts, maps and more) by pasting a URL. The editor stores the URL, the size and the embed code, and your
 views render it.
 
-Supports **Umbraco 18.x** (.NET 10). For earlier Umbraco majors, use the package version with the same major number
-(for example 17.x for Umbraco 17).
+Supports **Umbraco 19.x** (.NET 11). For earlier Umbraco majors, use the package version with the same major number
+(for example 18.x for Umbraco 18).
 
 ## Installation
 
