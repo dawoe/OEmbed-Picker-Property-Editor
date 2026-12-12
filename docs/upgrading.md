@@ -5,9 +5,21 @@
 Each major version of the package fits the Umbraco major with the same number (see
 [Which version do I need?](README.md#which-version-do-i-need)). Upgrade Umbraco first, then the package.
 
-When a site comes from a version before 16.0.1, a migration runs automatically on the first start after the upgrade:
-it changes the backoffice UI alias of existing OEmbed Picker data types to `Dawoe.OEmbedPickerPropertyEditor.Ui`.
-Nothing needs to be done by hand, and stored content is not changed.
+### Coming from a package version before 16.0.1
+
+The package no longer runs migrations. Versions 16.0.1 to 18.x ran one on the first start after the upgrade: it
+changes the backoffice UI alias of existing OEmbed Picker data types to `Dawoe.OEmbedPickerPropertyEditor.Ui`.
+A site on a package version before 16.0.1 first upgrades to a package version from 16.0.1 to 18.x and starts once,
+so that migration runs, and only then moves to 19. Stored content is not changed.
+
+## 19.0.0
+
+- Requires Umbraco 19 and .NET 11. Upgrade Umbraco to 19 first (Umbraco 19 upgrades from 16.4 or later), then the
+  package.
+- Stored values, rendering in views and the Delivery API output are unchanged. Nothing needs to be done by hand.
+- The package no longer runs migrations. A site on a package version before 16.0.1 must first go through a package
+  version from 16.0.1 to 18.x, see
+  [Coming from a package version before 16.0.1](#coming-from-a-package-version-before-1601).
 
 ## 18.1.0
 

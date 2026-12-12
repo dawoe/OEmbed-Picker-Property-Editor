@@ -1,5 +1,4 @@
 using Umbraco.Cms.Core;
-using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Services;
@@ -12,8 +11,8 @@ namespace Dawoe.OEmbedPickerPropertyEditor.Integration.Tests;
 /// Smoke tests that boot Umbraco on SQLite with the package composed in.
 /// </summary>
 /// <remarks>
-/// <c>Boot = true</c> starts the real Umbraco runtime, which publishes <c>UmbracoApplicationStartingNotification</c>.
-/// By default the test base replaces the runtime with a mock, so startup handlers such as the migration runner never run.
+/// <c>Boot = true</c> starts the real Umbraco runtime, as a site does, and publishes <c>UmbracoApplicationStartingNotification</c>.
+/// By default the test base replaces the runtime with a mock, so startup handlers never run.
 /// </remarks>
 [TestFixture]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest, Boot = true)]
@@ -27,22 +26,17 @@ internal sealed class PackageBootTests : UmbracoIntegrationTest
     {
         var runtimeState = GetRequiredService<IRuntimeState>();
         var propertyEditors = GetRequiredService<PropertyEditorCollection>();
-        var composerNames = GetRequiredService<TypeLoader>()
-            .GetTypes<IComposer>()
-            .Select(type => type.FullName)
-            .ToList();
 
         Assert.Multiple(() =>
         {
             Assert.That(runtimeState.Level, Is.EqualTo(RuntimeLevel.Run));
             Assert.That(propertyEditors.Select(editor => editor.Alias), Does.Contain("Dawoe.OEmbedPickerPropertyEditor"));
-            Assert.That(composerNames, Does.Contain("Dawoe.OEmbedPickerPropertyEditor.Core.OEmbedComposer"));
         });
     }
 
     [Test]
-    public void Migration_Plan_Runs_At_Boot() =>
+    public void Package_Writes_No_Migration_State_At_Boot() =>
         Assert.That(
             GetRequiredService<IKeyValueService>().GetValue("Umbraco.Core.Upgrader.State+Dawoe.OEmbedPickerPropertyEditor"),
-            Is.EqualTo("16.0.1"));
+            Is.Null);
 }

@@ -1,4 +1,4 @@
-// Seeds the scenario the E2E tests rely on into a running Website-V18 site:
+// Seeds the scenario the E2E tests rely on into a running Website-V19 site:
 // two OEmbed Picker data types, the oEmbedTestPage template and document type, and the
 // published "OEmbed Test" document. Run once against a fresh database, after
 // `npx playwright test --project setup` has stored the backoffice login in .auth/user.json:
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const storageState = join(__dirname, '../.auth/user.json');
-const viewPath = join(__dirname, '../../../../test-sites/Website-V18/Views/oEmbedTestPage.cshtml');
+const viewPath = join(__dirname, '../../../../test-sites/Website-V19/Views/oEmbedTestPage.cshtml');
 const umbracoUrl = process.env.UMBRACO_URL ?? 'https://localhost:44350';
 
 // The Umbraco testhelpers read the URL when they are loaded, so set it before importing them.
