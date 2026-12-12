@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project overview
 
-`Dawoe.OEmbedPickerPropertyEditor` is an Umbraco 18 (.NET 10) package: a property editor that lets editors insert
+`Dawoe.OEmbedPickerPropertyEditor` is an Umbraco 18 (.NET 10) package, the 18.x line: a property editor that lets editors insert
 items from any oEmbed provider. The editor stores a list of `{ url, width, height, preview }` items. Views read them
 through a value converter (`OEmbedItem`, `GetEmbedSrc()`), and the Delivery API returns them as `{ url, width, height,
 embedCode, preview }`. Three NuGet packages come out of this repository: `Dawoe.OEmbedPickerPropertyEditor` (entry,
@@ -23,17 +23,18 @@ Specs and plans (`docs/superpowers/`, internal, not public documentation):
 
 Branches:
 
-- `develop` is the default and integration branch for the newest Umbraco major (now 18). `master` is the release
-  branch. Feature branches are named `feature/<slug>` and branch off `develop`.
-- The Umbraco 17 line (package 17.x) lives on `v17/develop` (integration) and `v17/master` (release). `v16/develop`
-  also exists. Fixes are cherry-picked between the lines where they apply.
-- Beta: a push to `develop` runs `beta-release.yml` and publishes to MyGet (feed `dawoe-umbraco`). Release: a
-  `workflow_dispatch` of `release.yml` on `master` publishes to nuget.org with trusted publishing: `NuGet/login`
+- This is the Umbraco 18 line (package 18.x): `v18/develop` is its integration branch and `v18/master` its release
+  branch. Fixes for 18.x branch off `v18/develop`.
+- `develop` (default branch) and `master` now carry the newest Umbraco major (19). The Umbraco 17 line lives on
+  `v17/develop` and `v17/master`; `v16/develop` also exists. Fixes are cherry-picked between the lines where they
+  apply.
+- Beta: a push to `v18/develop` runs `beta-release.yml` and publishes to MyGet (feed `dawoe-umbraco`). Release: a
+  `workflow_dispatch` of `release.yml` on `v18/master` publishes to nuget.org with trusted publishing: `NuGet/login`
   exchanges the job's GitHub OIDC token for a short-lived API key. It needs the nuget.org Trusted Publishing policy
   (owner `dawoe`, repository `OEmbed-Picker-Property-Editor`, workflow file `release.yml`) and the secret
   `NUGET_USER` (the nuget.org profile name). There is no stored nuget.org API key; renaming `release.yml` breaks
   the policy.
-- `pr-validation.yml` runs on pull requests to `develop`.
+- `pr-validation.yml` runs on pull requests to `v18/develop`.
 
 ## Solution layout
 
