@@ -31,7 +31,7 @@ Each major version of the package fits the Umbraco major with the same number.
 - [Configuration](configuration.md): the one data type setting, and what changing it does to existing content.
 - [Rendering in views](rendering.md): `OEmbedItem`, single and multiple values, `GetEmbedSrc()` and `HasValue()`.
 - [Delivery API](delivery-api.md): the JSON shape of the property.
-- [Upgrading](upgrading.md): behaviour changes between versions and what runs automatically.
+- [Upgrading](upgrading.md): behaviour changes between versions and the upgrade path.
 
 ## Help and source
 
