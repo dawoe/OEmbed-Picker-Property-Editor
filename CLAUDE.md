@@ -42,8 +42,8 @@ Branches:
   icon packing) and central package management
 - `src/code/Dawoe.OEmbedPickerPropertyEditor/`: entry package, references Core and UI
 - `src/code/Dawoe.OEmbedPickerPropertyEditor.Core/`: the data editor (`OEmbedPickerPropertyEditor`), the value
-  converter (also the Delivery API converter), `OEmbedItem`, `OEmbedItemApi`, `GetEmbedSrc()`, the lenient int JSON
-  converter and the 16.0.1 migration that moves data types to the `...Ui` alias
+  converter (also the Delivery API converter), `OEmbedItem`, `OEmbedItemApi`, `GetEmbedSrc()` and the lenient int JSON
+  converter. The package has no migrations (the 16.0.1 alias migration was removed in 19.0.0)
 - `src/code/Dawoe.OEmbedPickerPropertyEditor.UI/`: Razor class library; its `wwwroot/App_Plugins/Dawoe.OEmbedPickerPropertyEditor`
   is the client build output (gitignored)
 - `src/code/Dawoe.OEmbedPickerPropertyEditor.UI.Client/`: the backoffice client (TypeScript, Lit, Vite, Vitest). Pure
