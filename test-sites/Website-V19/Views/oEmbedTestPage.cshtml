@@ -1,0 +1,41 @@
+﻿@using Dawoe.OEmbedPickerPropertyEditor.Core.Extensions
+@using Dawoe.OEmbedPickerPropertyEditor.Core.Models
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@{
+    Layout = null;
+
+    var single = Model.Value<OEmbedItem>("singleEmbed");
+    var multiple = Model.Value<IEnumerable<OEmbedItem>>("multipleEmbed") ?? Enumerable.Empty<OEmbedItem>();
+    var required = Model.Value<OEmbedItem>("requiredEmbed");
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@Model.Name</title>
+</head>
+<body>
+    <h1>@Model.Name</h1>
+
+    <div id="single">
+        @if (single != null)
+        {
+            <div class="oembed-item" data-src="@single.GetEmbedSrc()">@single.EmbedCode</div>
+        }
+    </div>
+
+    <div id="multiple">
+        @foreach (var item in multiple)
+        {
+            <div class="oembed-item" data-src="@item.GetEmbedSrc()">@item.EmbedCode</div>
+        }
+    </div>
+
+    <div id="required">
+        @if (required != null)
+        {
+            <div class="oembed-item" data-src="@required.GetEmbedSrc()">@required.EmbedCode</div>
+        }
+    </div>
+</body>
+</html>

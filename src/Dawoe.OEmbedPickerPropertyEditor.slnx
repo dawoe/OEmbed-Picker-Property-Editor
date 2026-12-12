@@ -17,7 +17,7 @@
     <Project Path="code/Dawoe.OEmbedPickerPropertyEditor.UI/Dawoe.OEmbedPickerPropertyEditor.UI.csproj" />
   </Folder>
   <Folder Name="/test-sites/">
-    <Project Path="../test-sites/Website-V18/Website-V18.csproj" />
+    <Project Path="../test-sites/Website-V19/Website-V19.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Dawoe.OEmbedPickerPropertyEditor.Core.Tests/Dawoe.OEmbedPickerPropertyEditor.Core.Tests.csproj" />

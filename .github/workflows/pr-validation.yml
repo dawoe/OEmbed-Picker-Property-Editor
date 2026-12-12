@@ -73,7 +73,7 @@ jobs:
       - name: Check documentation links
         run: ./.github/scripts/check-doc-links.ps1
 
-      # E2E against the committed scenario database of test-sites/Website-V18 (unattended install is a no-op).
+      # E2E against the committed scenario database of test-sites/Website-V19 (unattended install is a no-op).
       # The site is part of the solution, so the Release build above has built it with the client.
       - name: E2E install dependencies
         run: npm ci
@@ -91,8 +91,8 @@ jobs:
       - name: Start test site
         shell: bash
         run: |
-          nohup dotnet run --no-build -c ${{ env.BUILD_CONFIG }} --launch-profile Website-V18 > "$RUNNER_TEMP/site.log" 2>&1 &
-        working-directory: test-sites/Website-V18
+          nohup dotnet run --no-build -c ${{ env.BUILD_CONFIG }} --launch-profile Website-V19 > "$RUNNER_TEMP/site.log" 2>&1 &
+        working-directory: test-sites/Website-V19
 
       # A 200 is not enough: while Umbraco upgrades or runs package migrations the status answers 200 with
       # "Upgrading". The tests need "Run".
