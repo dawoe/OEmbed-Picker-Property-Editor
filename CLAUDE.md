@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project overview
 
-`Dawoe.OEmbedPickerPropertyEditor` is an Umbraco 18 (.NET 10) package: a property editor that lets editors insert
+`Dawoe.OEmbedPickerPropertyEditor` is an Umbraco 19 (.NET 11) package: a property editor that lets editors insert
 items from any oEmbed provider. The editor stores a list of `{ url, width, height, preview }` items. Views read them
 through a value converter (`OEmbedItem`, `GetEmbedSrc()`), and the Delivery API returns them as `{ url, width, height,
 embedCode, preview }`. Three NuGet packages come out of this repository: `Dawoe.OEmbedPickerPropertyEditor` (entry,
@@ -206,7 +206,7 @@ are fine after a restart.
 
 ## Packing facts
 
-- Three nupkgs: the entry package (depends on Core and UI), `.Core` (`lib/net10.0` dll) and `.UI` (`lib/net10.0` dll
+- Three nupkgs: the entry package (depends on Core and UI), `.Core` (`lib/net11.0` dll) and `.UI` (`lib/net11.0` dll
   and `staticwebassets/App_Plugins/Dawoe.OEmbedPickerPropertyEditor/` with `umbraco-package.json` and the client js).
 - Every package contains `icon.png` and `readme.md` (`PackageReadmeFile`, packed from `src/assets/readme.md`).
 - `check-package.ps1` asserts exactly three packages by nuspec id, the dlls, the UI manifest and js, the entry's
