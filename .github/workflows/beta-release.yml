@@ -2,7 +2,7 @@ name: Beta Release
 
 on:
   push:
-    branches: [ "develop" ]
+    branches: [ "v18/develop" ]
 
 permissions:
   contents: read
